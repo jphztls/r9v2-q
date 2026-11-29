@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voce locale</title>
 <meta name="description" content="Sintesi vocale locale nel browser: Kokoro e Piper, con post produzione.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" id="tc-light">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" id="tc-dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -40,7 +41,9 @@ button, select, input, textarea { font: inherit; color: inherit; line-height: in
   background: transparent; font-family: var(--font-serif); font-size: 32px; line-height: 1.3; }
 
 /* area B: tabella; ogni riga alta una riga di testo, le celle si dividono tutta la larghezza */
-.b { display: flex; flex-direction: column; height: 100vh; border-left: 1px solid var(--line); overflow: hidden; }
+.b { height: 100vh; padding: 14px 14px 14px 0; overflow: hidden; }
+.tbl { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--line); overflow: hidden; }
+.tbl > .tr:last-child { border-bottom: 0; height: var(--row); }
 .tr { display: grid; grid-template-columns: 104px repeat(var(--n, 1), minmax(0, 1fr)); height: calc(var(--row) + 1px); border-bottom: 1px solid var(--line); flex: none; }
 .tr > * { border-right: 1px solid var(--line); height: var(--row); }
 .tr > *:last-child { border-right: 0; }
@@ -87,8 +90,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
 .text-box { position: relative; width: 100%; height: 100%; }
 .mirror { position: absolute; inset: 0; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
   font-family: var(--font-serif); line-height: 1.3; }
-.mirror .caret { display: inline-block; width: 0; height: 1.3em; vertical-align: top; position: relative; }
-.mirror .caret::before { content: ""; position: absolute; left: -1px; top: .12em; bottom: .08em; width: 2px; background: var(--ink); }
+.mirror .hl { outline: 2px solid var(--ink); outline-offset: 2px; }
 #text { white-space: pre-wrap; overflow-wrap: break-word; }
 .theme-dot { position: absolute; left: 16px; bottom: 16px; width: 12px; height: 12px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; cursor: pointer; }
 .theme-dot[data-t="dark"] { background: var(--ink); }
@@ -116,7 +118,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
     <div class="text-box"><textarea id="text" spellcheck="false" aria-label="Testo da vocalizzare"></textarea><div class="mirror" id="mirror" aria-hidden="true"></div></div>
     <button type="button" class="theme-dot" id="theme" aria-label="Tema"></button>
   </section>
-  <section class="b" id="grid">
+  <section class="b"><div class="tbl" id="grid">
     <div class="tr" style="--n:1"><div class="td">Voce</div><select class="cell" id="voice" aria-label="Voce"></select></div>
     <div class="tr" id="mrow"></div>
     <div class="tr" style="grid-template-columns:1fr"><button type="button" class="btn" id="gen">Genera</button></div>
@@ -133,6 +135,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
       <button type="button" class="btn" id="offline">Offline</button>
       <div class="td" id="status" role="status">Pronto</div>
     </div>
+  </div>
   </section>
 </main>
 
@@ -374,7 +377,7 @@ function fader(d, obj, cb) {
 $("text").value = S.text;
 let fitText = function () {
   const t = $("text"), box = t.parentNode, H = t.clientHeight;
-  let lo = 12, hi = 120;
+  let lo = 4, hi = 120;
   t.style.fontSize = hi + "px"; if (t.scrollHeight <= H) return;
   while (hi - lo > 0.5) { const m = (lo + hi) / 2; t.style.fontSize = m + "px"; if (t.scrollHeight <= H) lo = m; else hi = m; }
   t.style.fontSize = lo + "px";
@@ -481,7 +484,11 @@ $("fx-reset").addEventListener("click", () => { loadSnap(presetSnap(PRESETS[0]))
 // tema: pallino in basso a sinistra (vuoto chiaro, pieno scuro, metà automatico)
 const THEMES = { auto: "Tema automatico", light: "Tema chiaro", dark: "Tema scuro" };
 function setTheme(t) { S.theme = t; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
-  $("theme").dataset.t = t; $("theme").title = THEMES[t]; drawWave(); }
+  $("theme").dataset.t = t; $("theme").title = THEMES[t];
+  const L = $("tc-light"), D = $("tc-dark"); // colore della barra della finestra (PWA)
+  if (t === "auto") { L.content = "#ffffff"; L.media = "(prefers-color-scheme: light)"; D.content = "#000000"; D.media = "(prefers-color-scheme: dark)"; }
+  else { const c = t === "dark" ? "#000000" : "#ffffff"; L.content = D.content = c; L.media = D.media = "all"; }
+  drawWave(); }
 $("theme").addEventListener("click", () => { setTheme(S.theme === "auto" ? "light" : S.theme === "light" ? "dark" : "auto"); save(); });
 setTheme(S.theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawWave());
@@ -497,7 +504,9 @@ st.caret = -1;
 function caretAt(c, force) {
   if (c === st.caret && !force) return; st.caret = c; const t = $("text").value, m = $("mirror");
   if (c < 0 || !synced()) { m.textContent = ""; return; }
-  m.innerHTML = esc(t.slice(0, c)) + '<span class="caret"></span>' + esc(t.slice(c)) + "\n";
+  let a = Math.min(c, t.length), b = a; while (a > 0 && !/\s/.test(t[a - 1])) a--; while (b < t.length && !/\s/.test(t[b])) b++;
+  if (a === b) { while (b < t.length && /\s/.test(t[b])) b++; a = b; while (b < t.length && !/\s/.test(t[b])) b++; }
+  m.innerHTML = esc(t.slice(0, a)) + '<span class="hl">' + esc(t.slice(a, b)) + '</span>' + esc(t.slice(b)) + "\n";
 }
 function caretFromTime(pos) { if (synced() && pos >= 0) caretAt(charAtTime(pos)); }
 $("text").addEventListener("input", () => { if (!synced()) caretAt(-1, true); });
@@ -511,7 +520,7 @@ function charFromPoint(x, y) {
   m.style.pointerEvents = "auto"; m.style.zIndex = 5; let c = -1;
   const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null, p = !r && document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
   const node = r ? r.startContainer : p && p.offsetNode, o = r ? r.startOffset : p && p.offset;
-  if (node && m.contains(node)) { let n = 0; for (const ch of m.childNodes) { if (ch === node || ch.contains(node)) { c = n + o; break; } if (ch.nodeType === 3) n += ch.length; } }
+  if (node && m.contains(node)) { let n = 0; for (const ch of m.childNodes) { if (ch === node || ch.contains(node)) { c = n + o; break; } n += ch.textContent.length; } }
   m.style.pointerEvents = ""; m.style.zIndex = ""; return c;
 }
 $("text").addEventListener("mousedown", async (e) => {
@@ -713,9 +722,10 @@ function playFull(offset = 0, when = 0) {
 function stopPlayer() { if (st.player) { const p = st.player; st.player = null; try { p.src.onended = null; p.src.stop(); } catch (e) {} } }
 function position() { const p = st.player; if (!p) return -1; const t = st.actx.currentTime - p.startAt; if (t < 0) return 0; return S.loop ? t % p.dur : Math.min(t, p.dur); }
 function stopAll() { const p = position(); if (p >= 0) st.seek = p; stopStream(); stopPlayer(); st.pendingLoop = false; if (st.actx) st.cursor = st.actx.currentTime; uiPlay(); }
-function uiPlay() { const playing = !!st.player || st.sources.length > 0; $("play").textContent = playing ? "Stop" : "Play"; $("play").disabled = !playing && !st.proc;
+function uiPlay() { const playing = !!st.player || st.sources.length > 0; $("play").textContent = playing ? "Pausa" : "Play"; $("play").disabled = !playing && !st.proc;
   $("wav").disabled = $("mp3").disabled = $("share").disabled = !st.proc || st.busy; $("play").classList.toggle("on", playing); }
-$("play").addEventListener("click", async () => { if (st.player || st.sources.length) { stopAll(); return; } await ensureCtx(); playFull(st.seek || 0); });
+async function togglePlay() { if (st.player || st.sources.length) { stopAll(); return; } if (!st.proc || st.busy) return; await ensureCtx(); playFull(st.seek || 0); }
+$("play").addEventListener("click", togglePlay);
 function setLoop(v) { S.loop = v; $("loop").classList.toggle("on", v); $("loop").setAttribute("aria-pressed", v); if (st.player) { st.player.src.loop = v;
   if (v) { const t = st.actx.currentTime - st.player.startAt; st.player.startAt = st.actx.currentTime - (t % st.player.dur); } } save(); }
 $("loop").addEventListener("click", () => setLoop(!S.loop)); setLoop(S.loop);
@@ -735,6 +745,14 @@ const endWave = (e) => {
   if (scrub.on) stopScrub(); else { stopStream(); playFull(scrub.target); }
 };
 $("wave").addEventListener("pointerup", endWave); $("wave").addEventListener("pointercancel", endWave);
+let wheelT = 0;
+$("wave").addEventListener("wheel", async (e) => {
+  if (!st.proc || st.busy) return; e.preventDefault(); await ensureCtx();
+  const dur = st.proc.length / st.rate, d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 16 : 1);
+  if (!scrub.on) { const p = position(); scrub.target = p >= 0 ? p : (st.seek || 0); startScrub(); }
+  scrub.target = Math.max(0, Math.min(dur, scrub.target + d * dur / 1500));
+  clearTimeout(wheelT); wheelT = setTimeout(() => { if (scrub.on && !scrub.down) stopScrub(); }, 220);
+}, { passive: false });
 function startScrub() {
   stopStream(); stopPlayer(); scrub.on = true;
   const c = st.actx, b = c.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
@@ -765,6 +783,12 @@ function drawWave(forcePos) {
   const cv = $("cv"), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   const g = cv.getContext("2d"), ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#000";
   g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = ink; const W = cv.width, Hh = cv.height, mid = Hh / 2;
+  if (st.live) { // generazione in corso: la forma d'onda cresce, larga quanto la stima della durata finale
+    const x = st.live.x, spp = x.length / st.live.frac / W, end = Math.min(W, Math.ceil(x.length / spp));
+    for (let px = 0; px < end; px++) { let lo = 0, hi = 0; const a = Math.floor(px * spp), b = Math.min(x.length, Math.floor((px + 1) * spp) + 1);
+      for (let i = a; i < b; i++) { const v = x[i]; if (v < lo) lo = v; else if (v > hi) hi = v; }
+      g.fillRect(px, mid - hi * mid * 0.95, 1, Math.max(dpr, (hi - lo) * mid * 0.95)); }
+    g.fillRect(end, Math.round(mid), W - end, Math.max(1, dpr)); $("time").textContent = nf(x.length / st.live.rate, 1) + " s"; caretAt(-1); return; }
   if (!st.proc) { g.fillRect(0, Math.round(mid), W, Math.max(1, dpr)); $("time").textContent = ""; return; }
   const x = st.proc, spp = x.length / W;
   for (let px = 0; px < W; px++) { let lo = 0, hi = 0; const a = Math.floor(px * spp), b = Math.min(x.length, Math.floor((px + 1) * spp) + 1);
@@ -879,14 +903,15 @@ async function generate() {
     st.cursor = 0;
     for (let i = 0; i < sents.length; i++) {
       if (my !== st.runId) break;
-      status(`${v.name} · frase ${i + 1} di ${sents.length}`, true); meter((i + 0.5) / sents.length);
+      status(`${v.name} · frase ${i + 1} di ${sents.length}`, true); genProgress(i / sents.length, `Genero · frase ${i + 1} di ${sents.length}`);
       await new Promise((r) => setTimeout(r, 0));
       const ph = await phonemize(sents[i].s, lang);
       const g0 = performance.now(); const w = await synth(v, ph); gen += performance.now() - g0;
       const pad = i < sents.length - 1 ? Math.round(pause / 1000 * rate) : Math.round(0.15 * rate);
       const chunk = new Float32Array(w.length + pad); chunk.set(w); raw.push(chunk);
       segs.push({ t0: off / rate, t1: (off + w.length) / rate, c0: sents[i].c0, c1: sents[i].c1 }); off += chunk.length;
-      if (my === st.runId) enqueue(await applyTimbre(chunk, rate), rate);
+      if (my === st.runId) { const n = raw.reduce((a, c) => a + c.length, 0), part = new Float32Array(n); let o2 = 0; raw.forEach((c) => { part.set(c, o2); o2 += c.length; });
+        st.live = { x: part, rate, frac: (i + 1) / sents.length }; drawWave(); genProgress((i + 1) / sents.length, `Genero · frase ${i + 1} di ${sents.length}`); }
     }
     meter(0);
     if (my === st.runId && raw.length) {
@@ -894,22 +919,28 @@ async function generate() {
       st.raw = all; st.rate = rate; st.map = { text, segs }; st.seek = 0; st.proc = await applyTimbre(all, rate); st.dirty = false; drawWave(); $("fname").placeholder = defaultName();
       const dur = n / rate;
       status(`${v.name} · ${nf(dur, 1)} s di voce in ${nf(gen / 1000, 1)} s · ${nf(dur / (gen / 1000), 1)}× tempo reale`);
-      if (S.loop) { const end = st.cursor; setTimeout(() => { if (my === st.runId && S.loop && !st.player) { stopStream(); playFull(0, end); } }, Math.max(0, (end - st.actx.currentTime) * 1000 - 120)); }
+      st.live = null; drawWave(); playFull(0);
     } else status("Fermato");
   } catch (err) {
     console.error(err); meter(0); if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
     else notice(/fetch/.test(err.message) ? "Un file del modello non si è scaricato. Serve la connessione la prima volta (o il pulsante Offline)." :
       /memory|allocation/i.test(String(err)) ? "Memoria esaurita. Ricarica la pagina." : "Sintesi non riuscita: " + String(err.message || err).slice(0, 140));
   }
-  st.busy = false; $("gen").disabled = false; uiPlay();
+  st.live = null; genProgress(-1); st.busy = false; $("gen").disabled = false; uiPlay(); drawWave();
 }
+function genProgress(f, label) { const g = $("gen");
+  if (f < 0) { g.style.background = ""; g.style.color = ""; g.textContent = "Genera"; return; }
+  g.textContent = label; g.style.background = `linear-gradient(90deg, var(--ink) ${f * 100}%, var(--surface) ${f * 100}%)`; g.style.color = "var(--ink)"; g.style.mixBlendMode = ""; }
 $("gen").addEventListener("click", generate);
 
-// scorciatoie
+// scorciatoie: spazio = play / pausa (fuori dal testo; Esc esce dal testo)
+addEventListener("keyup", (e) => { if (e.code === "Space" && (e.target.tagName || "").toLowerCase() === "button") e.preventDefault(); }, true);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Escape") $("text").blur(); });
+document.querySelector(".b").addEventListener("mousedown", (e) => { if (document.activeElement === $("text") && !e.target.closest("input,select")) $("text").blur(); });
 addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); generate(); return; }
   const tag = (e.target.tagName || "").toLowerCase(); if (tag === "textarea" || tag === "select" || (tag === "input" && e.target.type !== "range" && e.target.type !== "checkbox")) return;
-  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  if (e.code === "Space") { e.preventDefault(); if (e.repeat) return; if (document.activeElement && document.activeElement.blur && tag !== "body") document.activeElement.blur(); togglePlay(); }
   else if (e.key === "l" || e.key === "L") setLoop(!S.loop);
 });
 
