@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voce locale</title>
+<meta name="description" content="Sintesi vocale locale nel browser: Kokoro e Piper, con post produzione.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* Grado Zero: due valori, un peso, filetti da 1px, una altezza di controllo. */
+:root {
+  --surface: #ffffff; --ink: #000000; --on-ink: #ffffff;
+  --line: var(--ink); --focus-ring: var(--ink);
+  --surface-inverse: var(--ink); --ink-inverse: var(--on-ink);
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: Menlo, Consolas, monospace;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-pill: 9999px; --border-hairline: 1px;
+  --control-height: 28px; --control-pad-x: 8px; --focus-offset: 2px;
+  --opacity-disabled: 0.4; --opacity-muted: 0.5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; font-weight: 400; }
+html, body { background: var(--surface); color: var(--ink); }
+body { margin: 0; min-width: 1000px; font: 400 13px/18px var(--font-sans); -webkit-font-smoothing: antialiased; }
+button, select, input, textarea { font: inherit; color: inherit; }
+.lab { font: 400 10px/14px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { opacity: var(--opacity-muted); }
+.breath { animation: breath 2s ease-in-out infinite; }
+@keyframes breath { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .breath { animation: none; } }
+
+/* barra superiore */
+.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: var(--border-hairline) solid var(--line);
+  display: flex; align-items: center; gap: var(--space-4); height: 44px; padding: 0 var(--space-6); }
+.top .brand { white-space: nowrap; }
+.top #status { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-5) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
+section { display: flex; flex-direction: column; gap: var(--space-2); }
+.sh { display: flex; align-items: center; gap: var(--space-3); border-top: var(--border-hairline) solid var(--line); padding-top: var(--space-1); min-height: 24px; }
+.sh .grow { flex: 1; }
+
+/* componenti */
+.gz-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  height: var(--control-height); min-width: var(--control-height); padding: 0 var(--control-pad-x);
+  font: 400 11px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .04em;
+  color: var(--ink-inverse); background: var(--surface-inverse);
+  border: var(--border-hairline) solid var(--line); border-radius: 0; cursor: pointer; white-space: nowrap;
+}
+.gz-btn:hover { background: var(--surface); color: var(--ink); }
+.gz-btn--secondary { background: var(--surface); color: var(--ink); }
+.gz-btn--secondary:hover, .gz-btn--secondary.on { background: var(--surface-inverse); color: var(--ink-inverse); }
+.gz-btn--ghost { background: transparent; color: var(--ink); border-color: transparent; }
+.gz-btn--ghost:hover { border-color: var(--line); background: transparent; color: var(--ink); }
+.gz-btn--sm { height: 22px; min-width: 22px; padding: 0 6px; font-size: 10px; }
+.gz-btn[disabled] { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.gz-btn:focus-visible, .gz-select:focus-visible, textarea:focus-visible, input:focus-visible { outline: var(--border-hairline) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+
+.gz-select { height: var(--control-height); padding: 0 26px 0 var(--control-pad-x); border: var(--border-hairline) solid var(--line); border-radius: 0;
+  background: var(--surface) no-repeat right 8px center / 8px 5px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+  background-size: 4px 4px, 4px 4px; background-position: right 12px center, right 8px center; }
+.gz-select--sm { height: 22px; font-size: 11px; padding-right: 22px; }
+
+textarea { width: 100%; min-height: 150px; resize: vertical; padding: var(--space-2) var(--control-pad-x);
+  font: 400 15px/22px var(--font-sans); background: var(--surface); border: var(--border-hairline) solid var(--line); border-radius: 0; }
+
+.gz-toggle { -webkit-appearance: none; appearance: none; position: relative; margin: 0; width: 28px; height: 16px; flex: none;
+  background: var(--surface); border: var(--border-hairline) solid var(--line); border-radius: var(--radius-pill); cursor: pointer; }
+.gz-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--ink); }
+.gz-toggle:checked { background: var(--surface-inverse); }
+.gz-toggle:checked::after { left: 14px; background: var(--ink-inverse); }
+@media (prefers-reduced-motion: no-preference) { .gz-toggle::after { transition: left 100ms ease-out; } }
+
+.gz-fader { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; margin: 0; cursor: ew-resize; }
+.gz-fader::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
+.gz-fader::-moz-range-track { height: 1px; background: var(--ink); }
+.gz-fader::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 13px; margin-top: -6px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; }
+.gz-fader::-moz-range-thumb { width: 7px; height: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; }
+.gz-fader:active::-webkit-slider-thumb { background: var(--ink); }
+
+/* riga parametro: etichetta, fader, valore */
+.pr { display: grid; grid-template-columns: 80px 1fr 50px; align-items: center; gap: var(--space-2); height: 20px; }
+.pr .pl { font: 400 10px/14px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.pr output { font: 400 10px/14px var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* voce + trasporto */
+.bar { display: flex; align-items: center; gap: var(--space-2); }
+.bar .gz-select { width: 300px; }
+.bar .sep { flex: 1; }
+.meter { height: 1px; background: var(--line); opacity: .25; }
+.meter.on { opacity: 1; }
+.meter > i { display: block; height: 1px; width: 0; background: var(--ink); }
+.meter.on > i { height: 3px; margin-top: -1px; }
+.wave { position: relative; height: 64px; border: var(--border-hairline) solid var(--line); cursor: pointer; }
+.wave canvas { width: 100%; height: 100%; display: block; }
+.wave .t { position: absolute; right: 6px; top: 4px; pointer-events: none; }
+
+.grid-p { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px var(--space-5); }
+.grid-p .pr { grid-template-columns: 78px 1fr 64px; }
+.pick { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: var(--space-2); height: 20px; }
+
+/* rack */
+.rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: var(--space-2); }
+.mod { border: var(--border-hairline) solid var(--line); padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
+.mod-h { display: flex; align-items: center; gap: 6px; height: 20px; margin-bottom: 2px; }
+.mod-h .n { flex: 1; }
+.grip { cursor: grab; user-select: none; width: 12px; text-align: center; opacity: .6; line-height: 1; }
+.grip:hover { opacity: 1; }
+.mod.off .pr { opacity: var(--opacity-disabled); }
+.mod.fixed { border-style: solid; }
+.mod.drag { opacity: .3; }
+.mod.drop-l { box-shadow: -4px 0 0 var(--ink); }
+.mod.drop-r { box-shadow: 4px 0 0 var(--ink); }
+.idx { font: 400 10px/14px var(--font-sans); opacity: .5; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.notice { border: var(--border-hairline) solid var(--line); padding: var(--space-2) var(--space-3); outline: var(--border-hairline) solid var(--line); outline-offset: -4px; }
+footer { display: flex; justify-content: space-between; gap: var(--space-3); border-top: var(--border-hairline) solid var(--line); padding-top: var(--space-1); }
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="lab brand">Voce locale</span>
+  <span class="lab muted" id="status" role="status">Pronto</span>
+  <button type="button" class="gz-btn gz-btn--secondary gz-btn--sm" id="offline" title="Scarica tutti i modelli per l'uso offline">Offline</button>
+  <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm gz-theme" id="theme">Auto</button>
+</div>
+
+<main class="wrap">
+  <section>
+    <div class="sh"><span class="lab">Testo</span><span class="grow"></span><span class="lab muted num" id="count"></span></div>
+    <textarea id="text" spellcheck="false" aria-label="Testo"></textarea>
+  </section>
+
+  <section>
+    <div class="sh"><span class="lab">Voce</span><span class="grow"></span><span class="lab muted" id="keys">⌘↵ genera · spazio play · L loop</span></div>
+    <div class="bar">
+      <select class="gz-select" id="voice" aria-label="Voce"></select>
+      <button type="button" class="gz-btn" id="gen">Genera</button>
+      <button type="button" class="gz-btn gz-btn--secondary" id="play" disabled>Play</button>
+      <button type="button" class="gz-btn gz-btn--secondary" id="loop" aria-pressed="false">Loop</button>
+      <span class="sep"></span>
+      <button type="button" class="gz-btn gz-btn--secondary" id="wav" disabled title="Esporta con la post produzione">WAV</button>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="notice" id="notice" role="alert" hidden></div>
+    <div class="wave" id="wave"><canvas id="cv"></canvas><span class="lab num t" id="time"></span></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="lab">Modello</span><span class="lab muted" id="eng-name"></span><span class="grow"></span>
+      <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" id="m-reset">Ripristina</button></div>
+    <div class="grid-p" id="mparams"></div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="lab">Post produzione</span><span class="grow"></span>
+      <div class="row" id="presets"></div>
+      <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" id="fx-reset">Ripristina</button></div>
+    <div class="rack" id="rack"></div>
+  </section>
+
+  <footer>
+    <span class="lab muted">Kokoro 82M · Piper · ONNX Runtime Web · eSpeak NG</span>
+    <span class="lab muted" id="env"></span>
+  </footer>
+</main>
+
+<script>
+{
+"use strict";
+const $ = (id) => document.getElementById(id);
+const BASE = new URL("./", location.href).href;
+const nf = (n, d = 0) => n.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v), d);
+const F = {
+  db: (v) => sgn(v, 1) + " dB", hz: (v) => v >= 1000 ? nf(v / 1000, v >= 10000 ? 1 : 2) + " kHz" : nf(v) + " Hz",
+  ms: (v) => nf(v, v < 10 ? 1 : 0) + " ms", pct: (v) => nf(v * 100) + "%", st: (v) => sgn(v, 1) + " st",
+  x: (v) => nf(v, 2) + "×", s: (v) => nf(v, 1) + " s", n2: (v) => nf(v, 2), bit: (v) => nf(v) + " bit",
+  deg: (v) => sgn(v, 0) + "°", m: (v) => nf(v, 1) + " m", lhz: (v) => nf(v, 2) + " Hz",
+};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("voce." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("voce." + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+/* ---------- voci ---------- */
+const KOKORO = { file: "models/kokoro-q8.onnx", size: 92361116, rate: 24000 };
+const KV = [["if_sara", "Sara", "IT", "F"], ["im_nicola", "Nicola", "IT", "M"],
+  ["af_heart", "Heart", "US", "F"], ["af_bella", "Bella", "US", "F"], ["af_nicole", "Nicole", "US", "F"], ["af_sarah", "Sarah", "US", "F"], ["af_sky", "Sky", "US", "F"],
+  ["am_michael", "Michael", "US", "M"], ["am_adam", "Adam", "US", "M"], ["am_fenrir", "Fenrir", "US", "M"], ["am_puck", "Puck", "US", "M"],
+  ["bf_emma", "Emma", "UK", "F"], ["bf_isabella", "Isabella", "UK", "F"], ["bf_lily", "Lily", "UK", "F"],
+  ["bm_george", "George", "UK", "M"], ["bm_fable", "Fable", "UK", "M"], ["bm_lewis", "Lewis", "UK", "M"]];
+const ESPEAK = { IT: "it", US: "en-us", UK: "en-gb-x-rp" };
+const PV = [
+  { id: "paola", name: "Paola", lang: "IT", g: "F", file: "models/it-paola-medium.onnx", size: 63221984, rate: 22050, esp: "it", ns: 0.5, nw: 0.333 },
+  { id: "riccardo", name: "Riccardo", lang: "IT", g: "M", file: "models/it-riccardo-xlow.onnx", size: 28130791, rate: 16000, esp: "it", ns: 0.667, nw: 0.8 },
+  { id: "lessac", name: "Lessac", lang: "US", g: "F", file: "models/en-us-lessac-medium.onnx", size: 63104526, rate: 22050, esp: "en-us", ns: 0.667, nw: 0.8 },
+  { id: "alan", name: "Alan", lang: "UK", g: "M", file: "models/en-gb-alan-low.onnx", size: 63104526, rate: 16000, esp: "en-gb-x-rp", ns: 0.667, nw: 0.8 },
+];
+const VOICES = [
+  ...KV.map(([id, name, lang, g]) => ({ id: "k:" + id, eng: "kokoro", kid: id, name, lang, g })),
+  ...PV.map((p) => ({ ...p, id: "p:" + p.id, eng: "piper" })),
+];
+const voiceById = (id) => VOICES.find((v) => v.id === id) || VOICES[0];
+const CORE = [["lib/ort.bundle.js", 468407], ["lib/ort-wasm.wasm", 11246032], ["lib/phonemize.js", 120714], ["lib/phonemize.wasm", 635212], ["lib/espeak-ng-data.bin", 18077249], ["lib/kokoro_vocab.json", 1152]];
+const ALL_FILES = [...CORE, [KOKORO.file, KOKORO.size], ...KV.map(([id]) => ["voices/" + id + ".bin", 522240]), ...PV.map((p) => [p.file, p.size])];
+
+/* ---------- parametri ---------- */
+const MPK = [ // Kokoro
+  { k: "speed", label: "Velocità", min: 0.5, max: 2, step: 0.05, v: 1, fmt: F.x },
+  { k: "tb", label: "Timbro B", min: 0, max: 1, step: 0.01, v: 0, fmt: F.pct },
+  { k: "pb", label: "Prosodia B", min: 0, max: 1, step: 0.01, v: 0, fmt: F.pct },
+  { k: "pause", label: "Pausa frasi", min: 0, max: 1500, step: 10, v: 250, fmt: F.ms },
+];
+const MPP = [ // Piper
+  { k: "speed", label: "Velocità", min: 0.5, max: 2, step: 0.05, v: 1, fmt: F.x },
+  { k: "ns", label: "Variazione", min: 0, max: 1.5, step: 0.01, v: 0.667, fmt: F.n2 },
+  { k: "nw", label: "Ritmo", min: 0, max: 1.5, step: 0.01, v: 0.8, fmt: F.n2 },
+  { k: "pause", label: "Pausa frasi", min: 0, max: 1500, step: 10, v: 250, fmt: F.ms },
+];
+const TIMBRE = [
+  { k: "pitch", label: "Tono", min: -12, max: 12, step: 0.1, v: 0, fmt: F.st },
+  { k: "formant", label: "Formanti", min: -12, max: 12, step: 0.1, v: 0, fmt: F.st },
+  { k: "inton", label: "Intonazione", min: 0, max: 2, step: 0.01, v: 1, fmt: F.pct },
+];
+const OUT = [{ k: "vol", label: "Volume", min: -24, max: 6, step: 0.5, v: 0, fmt: F.db }];
+
+const bq = (c, type, f) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; return b; };
+const MIX = (v = 1) => ({ k: "mix", label: "Mix", min: 0, max: 1, step: 0.01, v, fmt: F.pct });
+const FXD = {
+  eq: { name: "EQ", inline: true, p: [
+      { k: "low", label: "Bassi", min: -15, max: 15, step: 0.5, v: 0, fmt: F.db },
+      { k: "mid", label: "Medi", min: -15, max: 15, step: 0.5, v: 0, fmt: F.db },
+      { k: "midf", label: "Freq medi", min: 200, max: 6000, log: 1, v: 1500, fmt: F.hz },
+      { k: "high", label: "Alti", min: -15, max: 15, step: 0.5, v: 0, fmt: F.db }],
+    build(c, n) { n.lo = bq(c, "lowshelf", 220); n.mi = bq(c, "peaking", 1500); n.mi.Q.value = 0.8; n.hi = bq(c, "highshelf", 4500);
+      n.i.connect(n.lo); n.lo.connect(n.mi); n.mi.connect(n.hi); n.hi.connect(n.wet); },
+    up(n, P, s) { s(n.lo.gain, P.low); s(n.mi.gain, P.mid); s(n.mi.frequency, P.midf); s(n.hi.gain, P.high); } },
+  sat: { name: "Saturazione", p: [
+      { k: "drive", label: "Drive", min: 0, max: 1, step: 0.01, v: 0.4, fmt: F.pct },
+      { k: "tone", label: "Tono", min: 800, max: 14000, log: 1, v: 6000, fmt: F.hz }, MIX(1)],
+    build(c, n) { n.sh = c.createWaveShaper(); n.sh.oversample = "4x"; n.lp = bq(c, "lowpass", 6000); n.post = c.createGain();
+      n.i.connect(n.sh); n.sh.connect(n.lp); n.lp.connect(n.post); n.post.connect(n.wet); n.d = -1; },
+    up(n, P, s) { if (P.drive !== n.d) { n.d = P.drive; const k = 1 + P.drive * 30, c = new Float32Array(2049), th = Math.tanh(k);
+        for (let i = 0; i < 2049; i++) c[i] = Math.tanh(k * (i / 1024 - 1)) / th; n.sh.curve = c; }
+      s(n.lp.frequency, P.tone); s(n.post.gain, 1 / (1 + P.drive * 1.2)); } },
+  crush: { name: "Lo-fi", p: [
+      { k: "bits", label: "Bit", min: 2, max: 16, step: 1, v: 8, fmt: F.bit },
+      { k: "rate", label: "Campioni", min: 500, max: 24000, log: 1, v: 8000, fmt: F.hz }, MIX(1)],
+    build(c, n) { n.wl = () => { n.node = new AudioWorkletNode(c, "crush", { outputChannelCount: [2] }); n.i.connect(n.node); n.node.connect(n.wet); }; },
+    up(n, P, s) { if (n.node) { s(n.node.parameters.get("bits"), P.bits); s(n.node.parameters.get("rate"), P.rate); } } },
+  voc: { name: "Vocoder", p: [
+      { k: "freq", label: "Portante", min: 40, max: 440, log: 1, v: 110, fmt: F.hz },
+      { k: "noise", label: "Fruscio", min: 0, max: 1, step: 0.01, v: 0.25, fmt: F.pct }, MIX(1)],
+    build(c, n) {
+      n.osc = c.createOscillator(); n.osc.type = "sawtooth";
+      const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      n.ns = c.createBufferSource(); n.ns.buffer = nb; n.ns.loop = true;
+      n.oscG = c.createGain(); n.noiseG = c.createGain(); const car = c.createGain();
+      n.osc.connect(n.oscG); n.ns.connect(n.noiseG); n.oscG.connect(car); n.noiseG.connect(car);
+      const abs = new Float32Array(1025); for (let i = 0; i < 1025; i++) abs[i] = Math.abs(i / 512 - 1);
+      const mono = c.createGain(); mono.channelCount = 1; mono.channelCountMode = "explicit"; n.i.connect(mono);
+      const vout = c.createGain(); vout.gain.value = 12;
+      for (let b = 0; b < 16; b++) {
+        const f = 140 * Math.pow(7000 / 140, b / 15);
+        const m = bq(c, "bandpass", f); m.Q.value = 5; const sh = c.createWaveShaper(); sh.curve = abs; const env = bq(c, "lowpass", 30);
+        const cb = bq(c, "bandpass", f); cb.Q.value = 5; const vca = c.createGain(); vca.gain.value = 0;
+        mono.connect(m); m.connect(sh); sh.connect(env); env.connect(vca.gain); car.connect(cb); cb.connect(vca); vca.connect(vout);
+      }
+      vout.connect(n.wet); n.osc.start(); n.ns.start(); },
+    up(n, P, s) { s(n.osc.frequency, P.freq); s(n.oscG.gain, 1 - P.noise * 0.8); s(n.noiseG.gain, P.noise * 0.6); } },
+  ring: { name: "Ring mod", p: [{ k: "freq", label: "Frequenza", min: 10, max: 2000, log: 1, v: 70, fmt: F.hz }, MIX(0.7)],
+    build(c, n) { n.osc = c.createOscillator(); n.vca = c.createGain(); n.vca.gain.value = 0; const mk = c.createGain(); mk.gain.value = 1.6;
+      n.osc.connect(n.vca.gain); n.i.connect(n.vca); n.vca.connect(mk); mk.connect(n.wet); n.osc.start(); },
+    up(n, P, s) { s(n.osc.frequency, P.freq); } },
+  comb: { name: "Delay corto", p: [
+      { k: "time", label: "Tempo", min: 0.2, max: 30, log: 1, v: 5, fmt: F.ms },
+      { k: "fb", label: "Feedback", min: 0, max: 0.95, step: 0.01, v: 0.6, fmt: F.pct }, MIX(0.5)],
+    build(c, n) { n.wl = () => { n.node = new AudioWorkletNode(c, "comb", { outputChannelCount: [2] }); n.i.connect(n.node); n.node.connect(n.wet); }; },
+    up(n, P, s) { if (n.node) { s(n.node.parameters.get("time"), P.time); s(n.node.parameters.get("fb"), P.on ? P.fb : 0); } } },
+  cho: { name: "Chorus", p: [
+      { k: "depth", label: "Profondità", min: 0, max: 8, step: 0.1, v: 2.5, fmt: F.ms },
+      { k: "rate", label: "Velocità", min: 0.05, max: 6, log: 1, v: 0.6, fmt: F.lhz }, MIX(0.5)],
+    build(c, n) { n.lfo = []; n.dep = [];
+      [-0.8, 0.8].forEach((pan, k) => { const d = c.createDelay(0.05); d.delayTime.value = 0.012 + k * 0.007;
+        const l = c.createOscillator(), g = c.createGain(); l.connect(g); g.connect(d.delayTime); l.start();
+        const p = c.createStereoPanner(); p.pan.value = pan; n.i.connect(d); d.connect(p); p.connect(n.wet); n.lfo.push(l); n.dep.push(g); }); },
+    up(n, P, s) { n.lfo.forEach((l, k) => s(l.frequency, P.rate * (k ? 1.17 : 1))); n.dep.forEach((g) => s(g.gain, P.depth / 1000)); } },
+  vib: { name: "Vibrato", p: [
+      { k: "rate", label: "Velocità", min: 0.5, max: 12, log: 1, v: 5.5, fmt: F.lhz },
+      { k: "depth", label: "Profondità", min: 0, max: 4, step: 0.05, v: 0.8, fmt: F.ms }, MIX(1)],
+    build(c, n) { n.d = c.createDelay(0.05); n.d.delayTime.value = 0.006; n.l = c.createOscillator(); n.g = c.createGain();
+      n.l.connect(n.g); n.g.connect(n.d.delayTime); n.l.start(); n.i.connect(n.d); n.d.connect(n.wet); },
+    up(n, P, s) { s(n.l.frequency, P.rate); s(n.g.gain, P.depth / 1000); s(n.d.delayTime, 0.001 + P.depth / 1000); } },
+  echo: { name: "Eco", p: [
+      { k: "time", label: "Tempo", min: 30, max: 1200, log: 1, v: 280, fmt: F.ms },
+      { k: "fb", label: "Feedback", min: 0, max: 0.9, step: 0.01, v: 0.35, fmt: F.pct },
+      { k: "tone", label: "Tono", min: 500, max: 14000, log: 1, v: 4000, fmt: F.hz }, MIX(0.3)],
+    build(c, n) { n.dl = c.createDelay(2); n.dr = c.createDelay(2); n.fl = c.createGain(); n.fr = c.createGain(); n.lp = bq(c, "lowpass", 4000);
+      const sum = c.createGain(); sum.channelCount = 1; sum.channelCountMode = "explicit"; const mg = c.createChannelMerger(2);
+      n.i.connect(sum); sum.connect(n.lp); n.lp.connect(n.dl); n.dl.connect(n.fl); n.fl.connect(n.dr); n.dr.connect(n.fr); n.fr.connect(n.lp);
+      n.dl.connect(mg, 0, 0); n.dr.connect(mg, 0, 1); mg.connect(n.wet); },
+    up(n, P, s) { s(n.dl.delayTime, P.time / 1000); s(n.dr.delayTime, P.time / 1000); s(n.fl.gain, 1); s(n.fr.gain, P.on ? P.fb : 0); s(n.lp.frequency, P.tone); } },
+  rev: { name: "Riverbero", p: [
+      { k: "size", label: "Durata", min: 0.2, max: 8, log: 1, v: 1.8, fmt: F.s },
+      { k: "pre", label: "Pre-delay", min: 0, max: 150, step: 1, v: 15, fmt: F.ms },
+      { k: "damp", label: "Smorzam.", min: 0, max: 1, step: 0.01, v: 0.5, fmt: F.pct }, MIX(0.3)],
+    build(c, n) { n.pd = c.createDelay(0.2); n.cv = c.createConvolver(); n.cv.normalize = false; n.i.connect(n.pd); n.pd.connect(n.cv); n.cv.connect(n.wet); n.key = ""; },
+    up(n, P, s, c) { s(n.pd.delayTime, P.pre / 1000); const key = P.size.toFixed(2) + "/" + P.damp.toFixed(2);
+      if (key !== n.key) { n.key = key; clearTimeout(n.tm); const go = () => { n.cv.buffer = impulse(c, P.size, P.damp); };
+        if (c instanceof OfflineAudioContext || !n.cv.buffer) go(); else n.tm = setTimeout(go, 120); } } },
+  space: { name: "Spazio", p: [
+      { k: "width", label: "Larghezza", min: 0, max: 30, step: 0.5, v: 12, fmt: F.ms },
+      { k: "az", label: "Azimut", min: -180, max: 180, step: 1, v: 0, fmt: F.deg },
+      { k: "dist", label: "Distanza", min: 0.5, max: 10, log: 1, v: 1, fmt: F.m },
+      { k: "rot", label: "Rotazione", min: 0, max: 2, step: 0.01, v: 0, fmt: F.lhz }, MIX(1)],
+    build(c, n) { n.pan = c.createPanner(); n.pan.panningModel = "HRTF"; n.pan.distanceModel = "inverse"; n.pan.refDistance = 1; n.pan.rolloffFactor = 1;
+      if (n.pan.positionX) {
+        n.pan.positionX.value = 0; n.pan.positionY.value = 0; n.pan.positionZ.value = 0;
+        n.oS = c.createOscillator(); n.oC = c.createOscillator(); n.oC.setPeriodicWave(c.createPeriodicWave(new Float32Array([0, 1]), new Float32Array([0, 0])));
+        n.gA = c.createGain(); n.gB = c.createGain(); n.gC = c.createGain(); n.gD = c.createGain();
+        n.oS.connect(n.gA); n.gA.connect(n.pan.positionX); n.oC.connect(n.gB); n.gB.connect(n.pan.positionX);
+        n.oC.connect(n.gC); n.gC.connect(n.pan.positionZ); n.oS.connect(n.gD); n.gD.connect(n.pan.positionZ);
+        n.oS.frequency.value = 0; n.oC.frequency.value = 0; const t = c.currentTime + 0.01; n.oS.start(t); n.oC.start(t);
+      }
+      const sp = c.createChannelSplitter(2), mg = c.createChannelMerger(2); n.hd = c.createDelay(0.05);
+      n.i.connect(n.pan); n.pan.connect(sp); sp.connect(mg, 0, 0); sp.connect(n.hd, 1); n.hd.connect(mg, 0, 1); mg.connect(n.wet); },
+    up(n, P, s) { const a = P.az * Math.PI / 180, d = P.dist; s(n.hd.delayTime, P.width / 1000);
+      if (n.oS) { s(n.gA.gain, d * Math.cos(a)); s(n.gB.gain, d * Math.sin(a)); s(n.gC.gain, -d * Math.cos(a)); s(n.gD.gain, d * Math.sin(a));
+        s(n.oS.frequency, P.rot); s(n.oC.frequency, P.rot); }
+      else n.pan.setPosition(d * Math.sin(a), 0, -d * Math.cos(a)); } },
+};
+const FX_IDS = Object.keys(FXD);
+const PRESETS = [
+  { name: "Pulito", t: {}, fx: {} },
+  { name: "Robot", t: { inton: 0 }, fx: { voc: { freq: 110, noise: 0.25, mix: 1 }, comb: { time: 4, fb: 0.45, mix: 0.3 } } },
+  { name: "Radio", t: {}, fx: { eq: { low: -12, mid: 6, midf: 1800, high: -10 }, sat: { drive: 0.5, tone: 3500, mix: 1 }, crush: { bits: 10, rate: 11000, mix: 0.6 } } },
+  { name: "Gigante", t: { pitch: -6, formant: -4 }, fx: { rev: { size: 3.5, pre: 30, damp: 0.6, mix: 0.3 } } },
+  { name: "Folletto", t: { pitch: 6, formant: 4 }, fx: { cho: { depth: 2, rate: 1.2, mix: 0.4 } } },
+  { name: "Cattedrale", t: {}, fx: { rev: { size: 6, pre: 60, damp: 0.4, mix: 0.5 }, echo: { time: 420, fb: 0.3, tone: 3000, mix: 0.15 } } },
+  { name: "Orbita", t: {}, fx: { space: { width: 15, az: 0, dist: 2, rot: 0.25, mix: 1 }, rev: { size: 1.5, pre: 10, damp: 0.5, mix: 0.2 } } },
+  { name: "Alieno", t: { pitch: 3, formant: -3, inton: 1.8 }, fx: { ring: { freq: 420, mix: 0.5 }, cho: { depth: 6, rate: 3, mix: 0.5 } } },
+];
+
+const defs = (list) => Object.fromEntries(list.map((d) => [d.k, d.v]));
+const fxDefaults = () => Object.fromEntries(FX_IDS.map((id) => [id, { on: false, ...defs(FXD[id].p) }]));
+function loadState() {
+  const S = {
+    text: "Stamattina a Bollate c'era una nebbia fitta, di quelle che cancellano i palazzi. Ho preso la vecchia Exilim e ho scattato tre foto al parco.",
+    voice: "k:if_sara", k2: "k:im_nicola", kp: defs(MPK), pp: defs(MPP), timbre: { on: false, ...defs(TIMBRE) }, out: defs(OUT),
+    fx: fxDefaults(), order: FX_IDS.slice(), loop: false, theme: "auto",
+  };
+  const saved = store.get("state", null);
+  if (saved) {
+    for (const k of ["text", "voice", "k2", "loop", "theme"]) if (saved[k] != null) S[k] = saved[k];
+    for (const k of ["kp", "pp", "timbre", "out"]) Object.assign(S[k], saved[k] || {});
+    if (saved.fx) FX_IDS.forEach((id) => Object.assign(S.fx[id], saved.fx[id] || {}));
+    if (Array.isArray(saved.order)) S.order = [...saved.order.filter((id) => FXD[id]), ...FX_IDS.filter((id) => !saved.order.includes(id))];
+  }
+  return S;
+}
+const S = loadState();
+let THREADS = 1;
+const st = { ort: null, phonData: null, phonWasm: null, vocab: null, styles: {}, sessions: {}, busy: false, runId: 0,
+  actx: null, chain: null, sources: [], cursor: 0, raw: null, proc: null, rate: 24000, player: null, dirty: true };
+let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set("state", S), 300); };
+
+/* ---------- interfaccia ---------- */
+function status(t, breath) { const s = $("status"); s.textContent = t; s.classList.toggle("breath", !!breath); }
+function notice(t) { const n = $("notice"); n.textContent = t || ""; n.hidden = !t; }
+function meter(f) { $("meter").style.width = Math.round(f * 100) + "%"; $("meter").parentNode.classList.toggle("on", f > 0 && f < 1); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function fader(d, obj, cb) {
+  const row = el("label", "pr"), lab = el("span", "pl", d.label), inp = el("input", "gz-fader"), out = el("output");
+  inp.type = "range";
+  const toT = (v) => d.log ? Math.log(v / d.min) / Math.log(d.max / d.min) : v;
+  const fromT = (t) => d.log ? d.min * Math.pow(d.max / d.min, t) : t;
+  if (d.log) { inp.min = 0; inp.max = 1; inp.step = 0.001; } else { inp.min = d.min; inp.max = d.max; inp.step = d.step || 0.01; }
+  const show = () => { inp.value = toT(obj[d.k]); out.textContent = d.fmt(obj[d.k]); };
+  inp.addEventListener("input", () => { obj[d.k] = fromT(+inp.value); out.textContent = d.fmt(obj[d.k]); cb && cb(d.k); });
+  lab.title = "Doppio clic: valore iniziale";
+  lab.addEventListener("dblclick", (e) => { e.preventDefault(); obj[d.k] = d.v; show(); cb && cb(d.k); });
+  row.append(lab, inp, out); row.sync = show; show();
+  return row;
+}
+
+// testo
+$("text").value = S.text;
+const count = () => { $("count").textContent = nf($("text").value.trim().length) + " caratteri"; };
+$("text").addEventListener("input", () => { S.text = $("text").value; count(); save(); }); count();
+
+// elenco voci
+const GROUPS = [["kokoro", "IT", "Kokoro · Italiano"], ["kokoro", "US", "Kokoro · English US"], ["kokoro", "UK", "Kokoro · English UK"],
+  ["piper", "IT", "Piper · Italiano"], ["piper", "US", "Piper · English US"], ["piper", "UK", "Piper · English UK"]];
+const optList = (filter) => GROUPS.map(([eng, lang, label]) => {
+  const vs = VOICES.filter((v) => v.eng === eng && v.lang === lang && (!filter || filter(v)));
+  return vs.length ? `<optgroup label="${label}">${vs.map((v) => `<option value="${v.id}">${v.name} · ${v.g}${v.eng === "piper" ? " · " + nf(v.rate / 1000, 1) + " kHz" : ""}</option>`).join("")}</optgroup>` : "";
+}).join("");
+$("voice").innerHTML = optList();
+$("voice").value = voiceById(S.voice).id;
+$("voice").addEventListener("change", () => {
+  S.voice = $("voice").value; const v = voiceById(S.voice);
+  if (v.eng === "piper") { S.pp.ns = v.ns; S.pp.nw = v.nw; }
+  renderModel(); save(); markDirty();
+});
+
+function renderModel() {
+  const v = voiceById(S.voice), box = $("mparams"); box.innerHTML = "";
+  $("eng-name").textContent = v.eng === "kokoro" ? "Kokoro 82M · 24 kHz" : "Piper " + v.name + " · " + nf(v.rate / 1000, 2) + " kHz";
+  if (v.eng === "kokoro") {
+    const pick = el("label", "pick"); pick.append(el("span", "lab", "Voce B"));
+    const sel = el("select", "gz-select gz-select--sm"); sel.innerHTML = optList((x) => x.eng === "kokoro"); sel.value = S.k2;
+    sel.addEventListener("change", () => { S.k2 = sel.value; save(); markDirty(); }); pick.append(sel);
+    box.append(pick);
+    MPK.forEach((d) => box.append(fader(d, S.kp, () => { save(); markDirty(); })));
+  } else {
+    MPP.forEach((d) => box.append(fader(d, S.pp, () => { save(); markDirty(); })));
+  }
+}
+$("m-reset").addEventListener("click", () => { const v = voiceById(S.voice);
+  if (v.eng === "kokoro") Object.assign(S.kp, defs(MPK)); else Object.assign(S.pp, defs(MPP), { ns: v.ns, nw: v.nw });
+  renderModel(); save(); markDirty(); });
+renderModel();
+
+// rack
+function modHead(name, obj, onToggle, grip, idx) {
+  const h = el("div", "mod-h");
+  if (grip) { const g = el("span", "grip", "⠿"); g.title = "Trascina per cambiare l'ordine"; h.append(g); }
+  if (idx != null) h.append(el("span", "idx", idx));
+  h.append(el("span", "lab n", name));
+  if (obj) { const t = el("input", "gz-toggle"); t.type = "checkbox"; t.checked = obj.on; t.setAttribute("aria-label", name);
+    t.addEventListener("change", () => { obj.on = t.checked; onToggle(); }); h.append(t); h.tog = t; }
+  return h;
+}
+const MODS = {};
+function buildRack() {
+  const r = $("rack"); r.innerHTML = "";
+  // timbro: prima della catena, calcolato sul file generato
+  const tm = el("div", "mod fixed" + (S.timbre.on ? "" : " off")); tm.id = "m-timbre";
+  const th = modHead("Voce · timbro", S.timbre, () => { tm.classList.toggle("off", !S.timbre.on); save(); timbreChanged(); });
+  tm.append(th); TIMBRE.forEach((d) => tm.append(fader(d, S.timbre, () => { if (!S.timbre.on) { S.timbre.on = true; th.tog.checked = true; tm.classList.remove("off"); } save(); timbreChanged(); })));
+  tm.sync = () => { th.tog.checked = S.timbre.on; tm.classList.toggle("off", !S.timbre.on); tm.querySelectorAll(".pr").forEach((p) => p.sync()); };
+  MODS.timbre = tm; r.append(tm);
+  FX_IDS.forEach((id) => {
+    const D = FXD[id], P = S.fx[id], m = el("div", "mod" + (P.on ? "" : " off")); m.dataset.fx = id;
+    const h = modHead(D.name, P, () => { m.classList.toggle("off", !P.on); save(); applyFx(); }, true, "");
+    m.append(h); D.p.forEach((d) => m.append(fader(d, P, () => { if (!P.on) { P.on = true; h.tog.checked = true; m.classList.remove("off"); } save(); applyFx(); })));
+    m.sync = () => { h.tog.checked = P.on; m.classList.toggle("off", !P.on); m.querySelectorAll(".pr").forEach((p) => p.sync()); };
+    MODS[id] = m;
+  });
+  const om = el("div", "mod fixed"); om.append(modHead("Uscita · limitatore", null));
+  OUT.forEach((d) => om.append(fader(d, S.out, () => { save(); applyFx(); })));
+  om.sync = () => om.querySelectorAll(".pr").forEach((p) => p.sync());
+  MODS.out = om;
+  placeRack();
+}
+function placeRack() {
+  const r = $("rack"); r.append(MODS.timbre);
+  S.order.forEach((id, i) => { MODS[id].querySelector(".idx").textContent = String(i + 1).padStart(2, "0"); r.append(MODS[id]); });
+  r.append(MODS.out);
+}
+buildRack();
+
+// trascinamento per riordinare
+let dragId = null;
+$("rack").addEventListener("mousedown", (e) => { const g = e.target.closest(".grip"); if (g) g.closest(".mod").draggable = true; });
+$("rack").addEventListener("mouseup", () => document.querySelectorAll(".mod[draggable=true]").forEach((m) => m.draggable = false));
+$("rack").addEventListener("dragstart", (e) => { const m = e.target.closest(".mod[data-fx]"); if (!m) return; dragId = m.dataset.fx; m.classList.add("drag");
+  e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (err) {} });
+const clearDrop = () => document.querySelectorAll(".drop-l,.drop-r").forEach((x) => x.classList.remove("drop-l", "drop-r"));
+$("rack").addEventListener("dragover", (e) => { if (!dragId) return; const m = e.target.closest(".mod[data-fx]"); if (!m || m.dataset.fx === dragId) return;
+  e.preventDefault(); const r = m.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2; clearDrop(); m.classList.add(after ? "drop-r" : "drop-l"); });
+$("rack").addEventListener("drop", (e) => { if (!dragId) return; e.preventDefault(); const m = e.target.closest(".mod[data-fx]");
+  if (m && m.dataset.fx !== dragId) { const after = m.classList.contains("drop-r"); const o = S.order.filter((x) => x !== dragId);
+    o.splice(o.indexOf(m.dataset.fx) + (after ? 1 : 0), 0, dragId); S.order = o; placeRack(); connectChain(); save(); }
+  clearDrop(); });
+$("rack").addEventListener("dragend", () => { clearDrop(); document.querySelectorAll(".mod").forEach((m) => { m.classList.remove("drag"); m.draggable = false; }); dragId = null; });
+
+// preset
+$("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" data-p="${i}">${p.name}</button>`).join("");
+$("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; applyPreset(PRESETS[+b.dataset.p]); });
+function applyPreset(pr) {
+  const fx = fxDefaults(); for (const id in pr.fx) Object.assign(fx[id], pr.fx[id], { on: true });
+  FX_IDS.forEach((id) => Object.assign(S.fx[id], fx[id]));
+  Object.assign(S.timbre, defs(TIMBRE), pr.t, { on: Object.keys(pr.t).length > 0 });
+  Object.values(MODS).forEach((m) => m.sync()); save(); applyFx(); timbreChanged();
+}
+$("fx-reset").addEventListener("click", () => { S.order = FX_IDS.slice(); applyPreset(PRESETS[0]); Object.assign(S.out, defs(OUT)); MODS.out.sync(); placeRack(); connectChain(); applyFx(); save(); });
+
+// tema
+const THEMES = { auto: "Auto", light: "Chiaro", dark: "Scuro" };
+function setTheme(t) { S.theme = t; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t; $("theme").textContent = THEMES[t]; drawWave(); }
+$("theme").addEventListener("click", () => { setTheme(S.theme === "auto" ? "light" : S.theme === "light" ? "dark" : "auto"); save(); });
+setTheme(S.theme);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawWave());
+
+/* ---------- worklet e DSP ---------- */
+const WORKLETS = `
+class Comb extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [
+    { name: "time", defaultValue: 5, minValue: 0.05, maxValue: 50, automationRate: "k-rate" },
+    { name: "fb", defaultValue: 0, minValue: 0, maxValue: 0.98, automationRate: "k-rate" }]; }
+  constructor() { super(); this.N = Math.ceil(sampleRate * 0.06); this.b = [new Float32Array(this.N), new Float32Array(this.N)]; this.w = 0; this.t = -1; }
+  process(ins, outs, p) {
+    const I = ins[0] || [], O = outs[0], N = this.N, fb = p.fb[0], target = p.time[0] * sampleRate / 1000, len = O[0].length;
+    if (this.t < 0) this.t = target;
+    let w = this.w, t = this.t;
+    for (let c = 0; c < O.length; c++) {
+      const x = I[c] || I[0], o = O[c], b = this.b[c & 1]; w = this.w; t = this.t;
+      for (let n = 0; n < len; n++) {
+        t += (target - t) * 0.002;
+        let r = w - t; while (r < 0) r += N;
+        const r0 = r | 0, fr = r - r0, y = b[r0] * (1 - fr) + b[(r0 + 1) % N] * fr;
+        b[w] = (x ? x[n] : 0) + y * fb; o[n] = y; w = (w + 1) % N;
+      }
+    }
+    this.w = w; this.t = t; return true;
+  }
+}
+registerProcessor("comb", Comb);
+class Crush extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [
+    { name: "bits", defaultValue: 8, minValue: 1, maxValue: 16, automationRate: "k-rate" },
+    { name: "rate", defaultValue: 8000, minValue: 100, maxValue: 48000, automationRate: "k-rate" }]; }
+  constructor() { super(); this.ph = [0, 0]; this.h = [0, 0]; }
+  process(ins, outs, p) {
+    const I = ins[0] || [], O = outs[0], q = Math.pow(2, p.bits[0] - 1), step = Math.min(1, p.rate[0] / sampleRate);
+    for (let c = 0; c < O.length; c++) {
+      const x = I[c] || I[0], o = O[c]; let ph = this.ph[c & 1], h = this.h[c & 1];
+      for (let n = 0; n < o.length; n++) { ph += step; if (ph >= 1) { ph -= 1; h = Math.round((x ? x[n] : 0) * q) / q; } o[n] = h; }
+      this.ph[c & 1] = ph; this.h[c & 1] = h;
+    }
+    return true;
+  }
+}
+registerProcessor("crush", Crush);`;
+const WL_URL = URL.createObjectURL(new Blob([WORKLETS], { type: "text/javascript" }));
+
+// Timbro: vocoder di fase con inviluppo spettrale (cepstro). Tono e formanti indipendenti, intonazione scalata sulla f0.
+const DSP_SRC = `
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a), h = len >> 1;
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) { const p = i + k, q = p + h, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+function shift(x, sr, P) {
+  const N = sr > 20000 ? 1024 : 512, H = N >> 2, half = N >> 1, TWO = 2 * Math.PI;
+  const win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(TWO * i / N);
+  const L = Math.max(8, Math.round(sr * 0.0012));
+  const xp = new Float64Array(x.length + 2 * N); xp.set(x, N);
+  const out = new Float64Array(xp.length), frames = Math.ceil((x.length + N) / H);
+  const re = new Float64Array(N), im = new Float64Array(N), cr = new Float64Array(N), ci = new Float64Array(N);
+  const p0 = Math.pow(2, P.pitch / 12), fr = Math.pow(2, P.formant / 12);
+  const ratio = new Float64Array(frames).fill(1);
+  if (Math.abs(P.inton - 1) > 0.005) {
+    // f0 per finestra: autocorrelazione via FFT
+    const wr = new Float64Array(N), wi = new Float64Array(N); wr.set(win); fft(wr, wi, false);
+    for (let k = 0; k < N; k++) { wr[k] = wr[k] * wr[k] + wi[k] * wi[k]; wi[k] = 0; } fft(wr, wi, true);
+    const wac = Float64Array.from(wr, (v) => v / wr[0]);
+    const f0 = new Float64Array(frames), e0 = new Float64Array(frames); let emax = 0;
+    const lmin = Math.floor(sr / 450), lmax = Math.min(half - 1, Math.ceil(sr / 65));
+    for (let t = 0; t < frames; t++) {
+      const o = t * H; for (let i = 0; i < N; i++) { re[i] = (xp[o + i] || 0) * win[i]; im[i] = 0; }
+      fft(re, im, false); for (let k = 0; k < N; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; } fft(re, im, true);
+      e0[t] = re[0]; if (re[0] > emax) emax = re[0]; if (re[0] <= 0) continue;
+      let best = 0, bl = 0; for (let l = lmin; l <= lmax; l++) { const v = re[l] / re[0] / wac[l]; if (v > best) { best = v; bl = l; } }
+      if (best > 0.45 && bl > lmin && bl < lmax) { const a = re[bl - 1] / wac[bl - 1], b = re[bl] / wac[bl], c = re[bl + 1] / wac[bl + 1], d = a - 2 * b + c;
+        f0[t] = sr / (bl + (d ? 0.5 * (a - c) / d : 0)); }
+    }
+    const v = []; for (let t = 0; t < frames; t++) { if (e0[t] < emax * 1e-3) f0[t] = 0; }
+    const med = new Float64Array(frames);
+    for (let t = 0; t < frames; t++) { if (!f0[t]) continue; const w = []; for (let j = t - 2; j <= t + 2; j++) if (f0[j]) w.push(f0[j]); w.sort((a, b) => a - b); med[t] = w[w.length >> 1]; v.push(Math.log(med[t])); }
+    if (v.length) { const mean = Math.exp(v.reduce((s, z) => s + z, 0) / v.length); let r = 1, rs = 1;
+      for (let t = 0; t < frames; t++) { if (med[t]) r = Math.min(2, Math.max(0.5, Math.pow(mean / med[t], 1 - P.inton))); rs += (r - rs) * 0.5; ratio[t] = rs; } }
+  }
+  const last = new Float64Array(half + 1), sum = new Float64Array(half + 1), mag = new Float64Array(half + 1), frq = new Float64Array(half + 1);
+  const smag = new Float64Array(half + 1), sfrq = new Float64Array(half + 1), env = new Float64Array(half + 1);
+  const bin = sr / N, expct = TWO * H / N;
+  for (let t = 0; t < frames; t++) {
+    const o = t * H; for (let i = 0; i < N; i++) { re[i] = (xp[o + i] || 0) * win[i]; im[i] = 0; }
+    fft(re, im, false);
+    for (let k = 0; k <= half; k++) {
+      const m = Math.hypot(re[k], im[k]), ph = Math.atan2(im[k], re[k]);
+      let d = ph - last[k]; last[k] = ph; d -= k * expct; d -= TWO * Math.round(d / TWO);
+      mag[k] = m; frq[k] = (k + d * N / (TWO * H)) * bin;
+    }
+    // inviluppo: cepstro con lifter
+    for (let k = 0; k <= half; k++) { cr[k] = Math.log(mag[k] + 1e-9); ci[k] = 0; if (k && k < half) { cr[N - k] = cr[k]; ci[N - k] = 0; } }
+    fft(cr, ci, true); for (let n = L; n <= N - L; n++) { cr[n] = 0; ci[n] = 0; } fft(cr, ci, false);
+    for (let k = 0; k <= half; k++) env[k] = Math.exp(cr[k]);
+    const p = p0 * ratio[t]; smag.fill(0); sfrq.fill(0);
+    for (let k = 0; k <= half; k++) { const j = Math.round(k * p); if (j > half) break; smag[j] += mag[k] / env[k]; sfrq[j] = frq[k] * p; }
+    for (let k = 0; k <= half; k++) { const u = k / fr, u0 = Math.floor(u), a = u - u0;
+      const e = u0 >= half ? env[half] : env[u0] * (1 - a) + env[u0 + 1] * a; smag[k] *= e; }
+    re.fill(0); im.fill(0);
+    for (let k = 0; k <= half; k++) {
+      sum[k] += k * expct + (sfrq[k] / bin - k) * TWO * H / N;
+      re[k] = smag[k] * Math.cos(sum[k]); im[k] = smag[k] * Math.sin(sum[k]);
+      if (k && k < half) { re[N - k] = re[k]; im[N - k] = -im[k]; }
+    }
+    im[0] = 0; im[half] = 0; fft(re, im, true);
+    for (let i = 0; i < N; i++) out[o + i] += re[i] * win[i] / 1.5;
+  }
+  const y = new Float32Array(x.length); let ei = 0, eo = 0;
+  for (let i = 0; i < x.length; i++) { y[i] = out[N + i]; ei += x[i] * x[i]; eo += y[i] * y[i]; }
+  const g = eo > 0 ? Math.sqrt(ei / eo) : 1; for (let i = 0; i < y.length; i++) y[i] *= g;
+  return y;
+}
+onmessage = (e) => { const { id, x, sr, P } = e.data; const y = shift(x, sr, P); postMessage({ id, y }, [y.buffer]); };`;
+const dsp = new Worker(URL.createObjectURL(new Blob([DSP_SRC], { type: "text/javascript" })));
+let dspId = 0; const dspWait = new Map();
+dsp.onmessage = (e) => { const r = dspWait.get(e.data.id); if (r) { dspWait.delete(e.data.id); r(e.data.y); } };
+const timbreActive = () => S.timbre.on && (Math.abs(S.timbre.pitch) > 0.01 || Math.abs(S.timbre.formant) > 0.01 || Math.abs(S.timbre.inton - 1) > 0.005);
+function applyTimbre(x, sr) {
+  if (!timbreActive()) return Promise.resolve(x);
+  const id = ++dspId, P = { pitch: S.timbre.pitch, formant: S.timbre.formant, inton: S.timbre.inton };
+  return new Promise((res) => { dspWait.set(id, res); dsp.postMessage({ id, x: x.slice(), sr, P }); });
+}
+
+function impulse(c, size, damp) {
+  const sr = c.sampleRate, len = Math.max(1, Math.round(size * sr)), b = c.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0, e = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, k = 1 - damp * (0.25 + 0.7 * Math.sqrt(t)); y += (Math.random() * 2 - 1 - y) * k;
+      d[i] = y * Math.exp(-6.9 * i / len) * (i < sr * 0.004 ? i / (sr * 0.004) : 1); e += d[i] * d[i]; }
+    const g = 0.6 / Math.sqrt(e / sr * 2 + 1e-9); for (let i = 0; i < len; i++) d[i] *= g * 0.35; }
+  return b;
+}
+
+/* ---------- catena audio ---------- */
+function stage(c) { const i = c.createGain(), o = c.createGain(), dry = c.createGain(), wet = c.createGain(); i.connect(dry); dry.connect(o); wet.connect(o); wet.gain.value = 0; return { i, o, dry, wet }; }
+async function buildChain(c) {
+  const ch = { c, input: c.createGain(), N: {} };
+  let wl = false; if (c.audioWorklet) { try { await c.audioWorklet.addModule(WL_URL); wl = true; } catch (e) { console.warn(e); } }
+  FX_IDS.forEach((id) => { const n = stage(c); FXD[id].build(c, n); if (n.wl && wl) n.wl(); ch.N[id] = n; });
+  ch.master = c.createGain();
+  const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+  const soft = c.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) sc[i] = Math.tanh((i / 1024 - 1) * 1.1) / Math.tanh(1.1); soft.curve = sc;
+  ch.master.connect(lim); lim.connect(soft); soft.connect(c.destination);
+  connectChain(ch); applyFx(ch, true);
+  return ch;
+}
+function connectChain(ch = st.chain) {
+  if (!ch) return;
+  ch.input.disconnect(); S.order.forEach((id) => ch.N[id].o.disconnect());
+  let prev = ch.input; S.order.forEach((id) => { prev.connect(ch.N[id].i); prev = ch.N[id].o; }); prev.connect(ch.master);
+}
+function applyFx(ch = st.chain, now) {
+  if (!ch) return;
+  const c = ch.c, t = c.currentTime, set = now ? (p, v) => { p.value = v; } : (p, v) => p.setTargetAtTime(v, t, 0.03);
+  FX_IDS.forEach((id) => { const n = ch.N[id], P = { ...S.fx[id] }, D = FXD[id], m = P.on ? (D.inline ? 1 : P.mix) : 0;
+    set(n.dry.gain, 1 - m); set(n.wet.gain, m); D.up(n, P, set, c); });
+  set(ch.master.gain, Math.pow(10, S.out.vol / 20));
+}
+
+/* ---------- riproduzione ---------- */
+async function ensureCtx() {
+  if (!st.actx) { const C = window.AudioContext || window.webkitAudioContext; st.actx = new C({ latencyHint: "interactive" }); st.chain = await buildChain(st.actx); }
+  if (st.actx.state === "suspended") await st.actx.resume();
+}
+function markDirty() { st.dirty = true; }
+function enqueue(samples, rate) {
+  const c = st.actx, b = c.createBuffer(1, samples.length, rate); b.getChannelData(0).set(samples);
+  const src = c.createBufferSource(); src.buffer = b; src.connect(st.chain.input);
+  const at = Math.max(st.cursor, c.currentTime + 0.05); src.start(at); st.cursor = at + b.duration;
+  st.sources.push(src); src.onended = () => { st.sources = st.sources.filter((s) => s !== src); uiPlay(); };
+  uiPlay();
+}
+function stopStream() { st.sources.forEach((s) => { try { s.stop(); } catch (e) {} }); st.sources = []; }
+function playFull(offset = 0, when = 0) {
+  if (!st.proc) return; stopPlayer();
+  const c = st.actx, b = c.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
+  const src = c.createBufferSource(); src.buffer = b; src.loop = S.loop; src.connect(st.chain.input);
+  const at = Math.max(when, c.currentTime + 0.02); offset = Math.min(offset, b.duration - 0.001);
+  src.start(at, offset); const p = { src, startAt: at - offset, dur: b.duration }; st.player = p;
+  src.onended = () => { if (st.player === p) { st.player = null; uiPlay(); } };
+  uiPlay(); tick();
+}
+function stopPlayer() { if (st.player) { const p = st.player; st.player = null; try { p.src.onended = null; p.src.stop(); } catch (e) {} } }
+function position() { const p = st.player; if (!p) return -1; const t = st.actx.currentTime - p.startAt; if (t < 0) return 0; return S.loop ? t % p.dur : Math.min(t, p.dur); }
+function stopAll() { stopStream(); stopPlayer(); st.pendingLoop = false; if (st.actx) st.cursor = st.actx.currentTime; uiPlay(); }
+function uiPlay() { const playing = !!st.player || st.sources.length > 0; $("play").textContent = playing ? "Stop" : "Play"; $("play").disabled = !playing && !st.proc;
+  $("wav").disabled = !st.proc || st.busy; $("play").classList.toggle("on", playing); }
+$("play").addEventListener("click", async () => { if (st.player || st.sources.length) { stopAll(); return; } await ensureCtx(); playFull(0); });
+function setLoop(v) { S.loop = v; $("loop").classList.toggle("on", v); $("loop").setAttribute("aria-pressed", v); if (st.player) { st.player.src.loop = v;
+  if (v) { const t = st.actx.currentTime - st.player.startAt; st.player.startAt = st.actx.currentTime - (t % st.player.dur); } } save(); }
+$("loop").addEventListener("click", () => setLoop(!S.loop)); setLoop(S.loop);
+$("wave").addEventListener("click", async (e) => { if (!st.proc) return; await ensureCtx(); const r = $("wave").getBoundingClientRect(); stopStream(); playFull((e.clientX - r.left) / r.width * st.proc.length / st.rate); });
+
+let tmT = 0, tmGen = 0;
+function timbreChanged() {
+  clearTimeout(tmT); tmT = setTimeout(async () => {
+    if (!st.raw) return; const g = ++tmGen; const y = await applyTimbre(st.raw, st.rate); if (g !== tmGen) return;
+    st.proc = y; drawWave(); if (st.player) { const pos = position(); playFull(pos); }
+  }, 150);
+}
+
+// forma d'onda
+function drawWave() {
+  const cv = $("cv"), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const g = cv.getContext("2d"), ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#000";
+  g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = ink; const W = cv.width, Hh = cv.height, mid = Hh / 2;
+  if (!st.proc) { g.fillRect(0, Math.round(mid), W, Math.max(1, dpr)); $("time").textContent = ""; return; }
+  const x = st.proc, spp = x.length / W;
+  for (let px = 0; px < W; px++) { let lo = 0, hi = 0; const a = Math.floor(px * spp), b = Math.min(x.length, Math.floor((px + 1) * spp) + 1);
+    for (let i = a; i < b; i++) { const v = x[i]; if (v < lo) lo = v; else if (v > hi) hi = v; }
+    g.fillRect(px, mid - hi * mid * 0.95, 1, Math.max(dpr, (hi - lo) * mid * 0.95)); }
+  const pos = position(); const dur = x.length / st.rate;
+  if (pos >= 0) { g.fillRect(Math.round(pos / dur * W), 0, Math.max(1, dpr), Hh); }
+  $("time").textContent = (pos >= 0 ? nf(pos, 1) + " / " : "") + nf(dur, 1) + " s";
+}
+let raf = 0; function tick() { cancelAnimationFrame(raf); drawWave(); if (st.player) raf = requestAnimationFrame(tick); }
+addEventListener("resize", () => drawWave());
+
+/* ---------- caricamento ---------- */
+async function fetchBytes(name, size, onProgress) {
+  const r = await fetch(BASE + name); if (!r.ok) throw new Error("fetch " + name);
+  const total = +r.headers.get("content-length") || size; const out = new Uint8Array(Math.max(total, size)); let off = 0;
+  const rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; if (off + value.length > out.length) throw new Error("fetch size " + name); out.set(value, off); off += value.length; onProgress && onProgress(off / total); }
+  return off === out.length ? out : out.subarray(0, off);
+}
+async function loadCore() {
+  if (st.ort) return;
+  status("Preparo ONNX e eSpeak…", true);
+  const [ort, data, wasm, vocab] = await Promise.all([
+    import(BASE + "lib/ort.bundle.js"),
+    fetchBytes("lib/espeak-ng-data.bin", 18077249),
+    fetchBytes("lib/phonemize.wasm", 635212),
+    fetch(BASE + "lib/kokoro_vocab.json").then((r) => r.json()),
+    new Promise((res, rej) => { const s = document.createElement("script"); s.src = BASE + "lib/phonemize.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); }),
+  ]);
+  ort.env.wasm.numThreads = THREADS; ort.env.wasm.wasmPaths = { wasm: BASE + "lib/ort-wasm.wasm" };
+  Object.assign(st, { ort, phonData: data, phonWasm: wasm, vocab });
+}
+async function loadModel(key, file, size, label) {
+  if (st.sessions[key]) return st.sessions[key];
+  status("Carico " + label + "…", true);
+  const bytes = await fetchBytes(file, size, (f) => { meter(f * 0.95); status("Carico " + label + " · " + Math.round(f * 100) + "%", true); });
+  meter(0.97); status("Avvio " + label + "…", true); await new Promise((r) => setTimeout(r, 20));
+  try { st.sessions[key] = await st.ort.InferenceSession.create(bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" }); }
+  catch (err) { if (THREADS > 1) { store.set("threads", 1); throw new Error("threads"); } throw err; }
+  meter(0); checkCache();
+  return st.sessions[key];
+}
+async function styleOf(kid) { if (!st.styles[kid]) st.styles[kid] = new Float32Array((await fetchBytes("voices/" + kid + ".bin", 522240)).buffer.slice(0)); return st.styles[kid]; }
+
+/* ---------- testo → fonemi ---------- */
+function phonemize(text, lang) {
+  return new Promise((resolve, reject) => {
+    let got = null;
+    createPiperPhonemize({
+      print: (d) => { try { got = JSON.parse(d); resolve(got); } catch (e) {} }, printErr: () => {},
+      wasmBinary: st.phonWasm, getPreloadedPackage: () => st.phonData.buffer, locateFile: (u) => BASE + "lib/" + u,
+    }).then((m) => { try { m.callMain(["-l", lang, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]); } catch (e) {} if (!got) reject(new Error("phonemize " + lang)); }, reject);
+  });
+}
+function sentences(text) {
+  const parts = text.replace(/\s+/g, " ").trim().match(/[^.!?…;]+[.!?…;]*["»”)]?\s*/g) || [];
+  const out = [];
+  for (let p of parts) { p = p.trim(); if (!p) continue;
+    while (p.length > 160) { let cut = p.lastIndexOf(",", 160); if (cut < 40) cut = p.lastIndexOf(" ", 160); if (cut < 1) cut = 160; out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim(); }
+    if (p) out.push(p); }
+  return out;
+}
+function kokoroPhon(s, lang) {
+  if (lang === "IT") return s;
+  s = s.replace(/ʲ/g, "j").replace(/r/g, "ɹ").replace(/x/g, "k").replace(/ɬ/g, "l").replace(/(?<=[a-zɹː])(?=hˈʌndɹɪd)/g, " ").replace(/ z(?=[;:,.!?¡¿—…"«»“” ]|$)/g, "z");
+  if (lang === "US") s = s.replace(/(?<=nˈaɪn)ti(?!ː)/g, "di");
+  return s;
+}
+
+/* ---------- sintesi ---------- */
+async function synth(v, ph) {
+  const ort = st.ort;
+  if (v.eng === "kokoro") {
+    const sess = await loadModel("kokoro", KOKORO.file, KOKORO.size, "Kokoro");
+    const pstr = kokoroPhon(ph.phonemes.join(""), v.lang).replace(/([.?!;:,…])(?=\S)/g, "$1 ");
+    const ids = [...pstr].filter((c) => c in st.vocab).map((c) => st.vocab[c]).slice(0, 509);
+    const b2 = voiceById(S.k2), A = await styleOf(v.kid), B = b2.eng === "kokoro" ? await styleOf(b2.kid) : A, k = ids.length * 256;
+    const sv = new Float32Array(256); for (let i = 0; i < 256; i++) { const w = i < 128 ? S.kp.tb : S.kp.pb; sv[i] = A[k + i] * (1 - w) + B[k + i] * w; }
+    const out = await sess.run({
+      input_ids: new ort.Tensor("int64", BigInt64Array.from([0, ...ids, 0], BigInt), [1, ids.length + 2]),
+      style: new ort.Tensor("float32", sv, [1, 256]),
+      speed: new ort.Tensor("float32", new Float32Array([S.kp.speed]), [1]),
+    });
+    return out.waveform.data;
+  }
+  const sess = await loadModel(v.id, v.file, v.size, "Piper " + v.name), pid = ph.phoneme_ids;
+  const out = await sess.run({
+    input: new ort.Tensor("int64", BigInt64Array.from(pid, BigInt), [1, pid.length]),
+    input_lengths: new ort.Tensor("int64", BigInt64Array.from([pid.length], BigInt), [1]),
+    scales: new ort.Tensor("float32", new Float32Array([S.pp.ns, 1 / S.pp.speed, S.pp.nw]), [3]),
+  });
+  return out[sess.outputNames[0]].data;
+}
+
+async function generate() {
+  if (st.busy) return;
+  const text = $("text").value.trim();
+  if (!text) { notice("La casella del testo è vuota."); return; }
+  notice(""); await ensureCtx(); stopAll(); st.busy = true; $("gen").disabled = true; uiPlay();
+  const my = ++st.runId, v = voiceById(S.voice), lang = v.eng === "kokoro" ? ESPEAK[v.lang] : v.esp, rate = v.eng === "kokoro" ? KOKORO.rate : v.rate;
+  const pause = v.eng === "kokoro" ? S.kp.pause : S.pp.pause;
+  try {
+    await loadCore();
+    const sents = sentences(text), raw = [], t0 = performance.now(); let gen = 0;
+    if (v.eng === "kokoro") await loadModel("kokoro", KOKORO.file, KOKORO.size, "Kokoro"); else await loadModel(v.id, v.file, v.size, "Piper " + v.name);
+    st.cursor = 0;
+    for (let i = 0; i < sents.length; i++) {
+      if (my !== st.runId) break;
+      status(`${v.name} · frase ${i + 1} di ${sents.length}`, true); meter((i + 0.5) / sents.length);
+      await new Promise((r) => setTimeout(r, 0));
+      const ph = await phonemize(sents[i], lang);
+      const g0 = performance.now(); const w = await synth(v, ph); gen += performance.now() - g0;
+      const pad = i < sents.length - 1 ? Math.round(pause / 1000 * rate) : Math.round(0.15 * rate);
+      const chunk = new Float32Array(w.length + pad); chunk.set(w); raw.push(chunk);
+      if (my === st.runId) enqueue(await applyTimbre(chunk, rate), rate);
+    }
+    meter(0);
+    if (my === st.runId && raw.length) {
+      const n = raw.reduce((s, c) => s + c.length, 0), all = new Float32Array(n); let o = 0; raw.forEach((c) => { all.set(c, o); o += c.length; });
+      st.raw = all; st.rate = rate; st.proc = await applyTimbre(all, rate); st.dirty = false; drawWave();
+      const dur = n / rate;
+      status(`${v.name} · ${nf(dur, 1)} s di voce in ${nf(gen / 1000, 1)} s · ${nf(dur / (gen / 1000), 1)}× tempo reale`);
+      if (S.loop) { const end = st.cursor; setTimeout(() => { if (my === st.runId && S.loop && !st.player) { stopStream(); playFull(0, end); } }, Math.max(0, (end - st.actx.currentTime) * 1000 - 120)); }
+    } else status("Fermato");
+  } catch (err) {
+    console.error(err); meter(0); status("Errore");
+    if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
+    else notice(/fetch/.test(err.message) ? "Un file del modello non si è scaricato. Serve la connessione la prima volta (o il pulsante Offline)." :
+      /memory|allocation/i.test(String(err)) ? "Memoria esaurita. Ricarica la pagina." : "Sintesi non riuscita: " + String(err.message || err).slice(0, 140));
+  }
+  st.busy = false; $("gen").disabled = false; uiPlay();
+}
+$("gen").addEventListener("click", generate);
+
+// scorciatoie
+addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); generate(); return; }
+  const tag = (e.target.tagName || "").toLowerCase(); if (tag === "textarea" || tag === "select" || (tag === "input" && e.target.type !== "range" && e.target.type !== "checkbox")) return;
+  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "l" || e.key === "L") setLoop(!S.loop);
+});
+
+/* ---------- WAV con post produzione ---------- */
+function wav16(chs, rate) {
+  const n = chs[0].length, C = chs.length, b = new DataView(new ArrayBuffer(44 + n * 2 * C));
+  const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); b.setUint32(4, 36 + n * 2 * C, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, C, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate * 2 * C, true); b.setUint16(32, 2 * C, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, n * 2 * C, true);
+  let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < C; c++, o += 2) b.setInt16(o, Math.max(-1, Math.min(1, chs[c][i])) * 32767, true);
+  return new Blob([b.buffer], { type: "audio/wav" });
+}
+$("wav").addEventListener("click", async () => {
+  if (!st.proc) return; $("wav").disabled = true; status("Esporto il WAV…", true);
+  try {
+    const sr = 48000, tail = 3, len = Math.ceil((st.proc.length / st.rate + tail) * sr), oc = new OfflineAudioContext(2, len, sr);
+    const ch = await buildChain(oc), b = oc.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
+    const src = oc.createBufferSource(); src.buffer = b; src.connect(ch.input); src.start(0.05);
+    const out = await oc.startRendering(); let last = out.length - 1; const L = out.getChannelData(0), R = out.getChannelData(1);
+    while (last > sr && Math.abs(L[last]) < 1e-4 && Math.abs(R[last]) < 1e-4) last--;
+    const a = document.createElement("a"), d = new Date();
+    a.href = URL.createObjectURL(wav16([L.subarray(0, last + 1), R.subarray(0, last + 1)], sr));
+    a.download = `voce-${voiceById(S.voice).name.toLowerCase()}-${d.toISOString().slice(0, 16).replace(/[-:T]/g, "")}.wav`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); status("WAV esportato");
+  } catch (err) { console.error(err); status("Errore"); notice("Esportazione non riuscita: " + String(err.message || err).slice(0, 140)); }
+  uiPlay();
+});
+
+/* ---------- offline ---------- */
+const DATA_CACHE = "voce-data-v1";
+async function checkCache() {
+  if (!("caches" in window)) { $("offline").hidden = true; return 0; }
+  try { const c = await caches.open(DATA_CACHE); let have = 0, tot = 0;
+    for (const [f, s] of ALL_FILES) { tot += s; if (await c.match(BASE + f)) have += s; }
+    const f = have / tot; $("offline").textContent = f >= 0.999 ? "Offline ✓" : f > 0 ? "Offline " + Math.round(f * 100) + "%" : "Offline";
+    $("offline").classList.toggle("on", f >= 0.999); return f;
+  } catch (e) { return 0; }
+}
+$("offline").addEventListener("click", async () => {
+  if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { notice("Il salvataggio offline è disponibile dalla pagina pubblicata (serve il service worker)."); return; }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const c = await caches.open(DATA_CACHE), tot = ALL_FILES.reduce((s, [, n]) => s + n, 0); let done = 0;
+  $("offline").disabled = true;
+  try {
+    for (const [f, s] of ALL_FILES) {
+      if (await c.match(BASE + f)) { done += s; continue; }
+      await fetchBytes(f, s, (x) => { const p = (done + x * s) / tot; meter(p); status("Salvo per l'uso offline · " + Math.round(p * 100) + "%", true); });
+      done += s;
+    }
+    meter(0); status("Tutti i modelli sono salvati: l'app funziona anche senza rete");
+  } catch (err) { meter(0); status("Errore"); notice("Salvataggio offline interrotto. Riprova con la connessione attiva."); }
+  $("offline").disabled = false; checkCache();
+});
+
+/* ---------- service worker e thread ---------- */
+THREADS = (self.crossOriginIsolated && store.get("threads", 0) !== 1) ? Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1)) : 1;
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").then(() => checkCache()).catch(() => {});
+  // la prima volta il service worker non controlla ancora la pagina: ricarico una volta per l'isolamento (thread multipli)
+  navigator.serviceWorker.ready.then(() => { if (!navigator.serviceWorker.controller || !self.crossOriginIsolated) {
+    if (!sessionStorage.getItem("voce.reload")) { sessionStorage.setItem("voce.reload", "1"); navigator.serviceWorker.addEventListener("controllerchange", () => location.reload());
+      if (navigator.serviceWorker.controller && !self.crossOriginIsolated) location.reload(); } } });
+}
+$("env").textContent = "CPU · " + (THREADS > 1 ? THREADS + " thread" : "1 thread") + (navigator.hardwareConcurrency ? " su " + navigator.hardwareConcurrency + " core" : "");
+uiPlay(); drawWave(); checkCache();
+}
+</script>
+</body>
+</html>
