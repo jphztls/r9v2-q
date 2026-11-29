@@ -10,170 +10,130 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-/* Grado Zero: due valori, un peso, filetti da 1px, una altezza di controllo. */
+/* Grado Zero: due valori, un peso, una misura di testo, filetti da 1px. Cursori e interruttori come NTS-1 CONTROL. */
 :root {
   --surface: #ffffff; --ink: #000000; --on-ink: #ffffff;
-  --line: var(--ink); --focus-ring: var(--ink);
-  --surface-inverse: var(--ink); --ink-inverse: var(--on-ink);
+  --line: var(--ink); --surface-inverse: var(--ink); --ink-inverse: var(--on-ink);
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-mono: Menlo, Consolas, monospace;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
-  --radius-pill: 9999px; --border-hairline: 1px;
-  --control-height: 28px; --control-pad-x: 8px; --focus-offset: 2px;
-  --opacity-disabled: 0.4; --opacity-muted: 0.5;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --fs: 13px; --row: 22px; --pad: 6px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
 }
 :root[data-theme="dark"] { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
-* { box-sizing: border-box; min-width: 0; font-weight: 400; }
-html, body { background: var(--surface); color: var(--ink); }
-body { margin: 0; min-width: 1000px; font: 400 13px/18px var(--font-sans); -webkit-font-smoothing: antialiased; }
-button, select, input, textarea { font: inherit; color: inherit; }
-.lab { font: 400 10px/14px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
-.num { font-variant-numeric: tabular-nums; }
-.muted { opacity: var(--opacity-muted); }
+* { box-sizing: border-box; min-width: 0; font-weight: 400; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--surface); color: var(--ink); }
+body { font: 400 var(--fs)/var(--row) var(--font-sans); -webkit-font-smoothing: antialiased; min-width: 1000px; }
+button, select, input, textarea { font: inherit; color: inherit; line-height: inherit; }
 .breath { animation: breath 2s ease-in-out infinite; }
 @keyframes breath { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .breath { animation: none; } }
 
-/* barra superiore */
-.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: var(--border-hairline) solid var(--line);
-  display: flex; align-items: center; gap: var(--space-4); height: 44px; padding: 0 var(--space-6); }
-.top .brand { white-space: nowrap; }
-.top #status { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app { display: grid; grid-template-columns: minmax(0, 2fr) minmax(620px, 3fr); height: 100vh; }
+.a { padding-bottom: 44px !important; }
 
-.wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-5) var(--space-6) var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
-section { display: flex; flex-direction: column; gap: var(--space-2); }
-.sh { display: flex; align-items: center; gap: var(--space-3); border-top: var(--border-hairline) solid var(--line); padding-top: var(--space-1); min-height: 24px; }
-.sh .grow { flex: 1; }
+/* area A: testo */
+.a { position: relative; padding: 32px 40px; overflow: hidden; }
+#text { display: block; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 0; overflow: hidden;
+  background: transparent; font-family: var(--font-serif); font-size: 32px; line-height: 1.3; }
 
-/* componenti */
-.gz-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-  height: var(--control-height); min-width: var(--control-height); padding: 0 var(--control-pad-x);
-  font: 400 11px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .04em;
-  color: var(--ink-inverse); background: var(--surface-inverse);
-  border: var(--border-hairline) solid var(--line); border-radius: 0; cursor: pointer; white-space: nowrap;
-}
-.gz-btn:hover { background: var(--surface); color: var(--ink); }
-.gz-btn--secondary { background: var(--surface); color: var(--ink); }
-.gz-btn--secondary:hover, .gz-btn--secondary.on { background: var(--surface-inverse); color: var(--ink-inverse); }
-.gz-btn--ghost { background: transparent; color: var(--ink); border-color: transparent; }
-.gz-btn--ghost:hover { border-color: var(--line); background: transparent; color: var(--ink); }
-.gz-btn--sm { height: 22px; min-width: 22px; padding: 0 6px; font-size: 10px; }
-.gz-btn[disabled] { opacity: var(--opacity-disabled); cursor: not-allowed; }
-.gz-btn:focus-visible, .gz-select:focus-visible, textarea:focus-visible, input:focus-visible { outline: var(--border-hairline) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+/* area B: tabella; ogni riga alta una riga di testo, le celle si dividono tutta la larghezza */
+.b { display: flex; flex-direction: column; height: 100vh; border-left: 1px solid var(--line); overflow: hidden; }
+.tr { display: grid; grid-template-columns: 104px repeat(var(--n, 1), minmax(0, 1fr)); height: calc(var(--row) + 1px); border-bottom: 1px solid var(--line); flex: none; }
+.tr > * { border-right: 1px solid var(--line); height: var(--row); }
+.tr > *:last-child { border-right: 0; }
+.td { padding: 0 var(--pad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr.wave-row { flex: 1; height: auto; grid-template-columns: 1fr; }
+.tr.wave-row > * { height: 100%; }
 
-.gz-select { height: var(--control-height); padding: 0 26px 0 var(--control-pad-x); border: var(--border-hairline) solid var(--line); border-radius: 0;
-  background: var(--surface) no-repeat right 8px center / 8px 5px; -webkit-appearance: none; appearance: none; cursor: pointer;
+/* celle-pulsante */
+.btn { border: 0; border-right: 1px solid var(--line); background: var(--surface); padding: 0 var(--pad); text-align: left; cursor: pointer; border-radius: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn:hover:not([disabled]), .btn.on { background: var(--surface-inverse); color: var(--ink-inverse); }
+.btn[disabled] { cursor: default; }
+.btn:focus-visible, select:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
+
+select.cell { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--surface); padding: 0 22px 0 var(--pad); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
-  background-size: 4px 4px, 4px 4px; background-position: right 12px center, right 8px center; }
-.gz-select--sm { height: 22px; font-size: 11px; padding-right: 22px; }
+  background-size: 4px 4px, 4px 4px; background-position: right 11px center, right 7px center; background-repeat: no-repeat; }
+select.cell option, select.cell optgroup { background: var(--surface); color: var(--ink); }
 
-textarea { width: 100%; min-height: 150px; resize: vertical; padding: var(--space-2) var(--control-pad-x);
-  font: 400 15px/22px var(--font-sans); background: var(--surface); border: var(--border-hairline) solid var(--line); border-radius: 0; }
+/* parametro: nome, cursore, valore sulla stessa riga */
+.knob { position: relative; display: grid; grid-template-columns: auto minmax(16px, 1fr) auto; align-items: center; gap: var(--pad); padding: 0 var(--pad); white-space: nowrap; }
+.knob__label { overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.knob__value { text-align: right; font-variant-numeric: tabular-nums; }
+.knob__rail { position: relative; align-self: stretch; }
+.knob input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: ew-resize; }
+.knob input[type="range"]:focus { outline: none; }
+.knob input[type="range"]::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.knob input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: var(--row); background: var(--ink); border: 0; border-radius: 0; }
+.knob input[type="range"]::-moz-range-track { height: 100%; background: transparent; }
+.knob input[type="range"]::-moz-range-thumb { width: 3px; height: var(--row); background: var(--ink); border: 0; border-radius: 0; }
+.knob.is-hot { outline: 1px solid var(--ink); outline-offset: -3px; }
+.knob select { border: 0; background: transparent; -webkit-appearance: none; appearance: none; padding: 0; cursor: pointer; text-overflow: ellipsis; width: 100%; }
+.knob--sel { grid-template-columns: auto minmax(0, 1fr); }
 
-.gz-toggle { -webkit-appearance: none; appearance: none; position: relative; margin: 0; width: 28px; height: 16px; flex: none;
-  background: var(--surface); border: var(--border-hairline) solid var(--line); border-radius: var(--radius-pill); cursor: pointer; }
-.gz-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--ink); }
-.gz-toggle:checked { background: var(--surface-inverse); }
-.gz-toggle:checked::after { left: 14px; background: var(--ink-inverse); }
-@media (prefers-reduced-motion: no-preference) { .gz-toggle::after { transition: left 100ms ease-out; } }
+/* interruttore: pallino pieno = acceso */
+.flag { flex: none; width: 10px; height: 10px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; }
+.flag.on { background: var(--ink); }
+.fx-name { display: flex; align-items: center; gap: var(--pad); padding: 0 var(--pad); cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; }
+.fx-name[draggable="true"] { cursor: grab; }
+.fx-name:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
+.tr.drag { opacity: .3; }
+.tr.drop-t { box-shadow: inset 0 2px 0 var(--ink); }
+.tr.drop-b { box-shadow: inset 0 -2px 0 var(--ink); }
 
-.gz-fader { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; margin: 0; cursor: ew-resize; }
-.gz-fader::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
-.gz-fader::-moz-range-track { height: 1px; background: var(--ink); }
-.gz-fader::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 13px; margin-top: -6px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; }
-.gz-fader::-moz-range-thumb { width: 7px; height: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; }
-.gz-fader:active::-webkit-slider-thumb { background: var(--ink); }
-
-/* riga parametro: etichetta, fader, valore */
-.pr { display: grid; grid-template-columns: 80px 1fr 50px; align-items: center; gap: var(--space-2); height: 20px; }
-.pr .pl { font: 400 10px/14px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
-.pr output { font: 400 10px/14px var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-
-/* voce + trasporto */
-.bar { display: flex; align-items: center; gap: var(--space-2); }
-.bar .gz-select { width: 300px; }
-.bar .sep { flex: 1; }
-.meter { height: 1px; background: var(--line); opacity: .25; }
-.meter.on { opacity: 1; }
-.meter > i { display: block; height: 1px; width: 0; background: var(--ink); }
-.meter.on > i { height: 3px; margin-top: -1px; }
-.wave { position: relative; height: 64px; border: var(--border-hairline) solid var(--line); cursor: pointer; }
-.wave canvas { width: 100%; height: 100%; display: block; }
-.wave .t { position: absolute; right: 6px; top: 4px; pointer-events: none; }
-
-.grid-p { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px var(--space-5); }
-.grid-p .pr { grid-template-columns: 78px 1fr 64px; }
-.pick { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: var(--space-2); height: 20px; }
-
-/* rack */
-.rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: var(--space-2); }
-.mod { border: var(--border-hairline) solid var(--line); padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
-.mod-h { display: flex; align-items: center; gap: 6px; height: 20px; margin-bottom: 2px; }
-.mod-h .n { flex: 1; }
-.grip { cursor: grab; user-select: none; width: 12px; text-align: center; opacity: .6; line-height: 1; }
-.grip:hover { opacity: 1; }
-.mod.off .pr { opacity: var(--opacity-disabled); }
-.mod.fixed { border-style: solid; }
-.mod.drag { opacity: .3; }
-.mod.drop-l { box-shadow: -4px 0 0 var(--ink); }
-.mod.drop-r { box-shadow: 4px 0 0 var(--ink); }
-.idx { font: 400 10px/14px var(--font-sans); opacity: .5; font-variant-numeric: tabular-nums; }
-.row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.notice { border: var(--border-hairline) solid var(--line); padding: var(--space-2) var(--space-3); outline: var(--border-hairline) solid var(--line); outline-offset: -4px; }
-footer { display: flex; justify-content: space-between; gap: var(--space-3); border-top: var(--border-hairline) solid var(--line); padding-top: var(--space-1); }
+.text-box { position: relative; width: 100%; height: 100%; }
+.mirror { position: absolute; inset: 0; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
+  font-family: var(--font-serif); line-height: 1.3; }
+.mirror .caret { display: inline-block; width: 0; height: 1.3em; vertical-align: top; position: relative; }
+.mirror .caret::before { content: ""; position: absolute; left: -1px; top: .12em; bottom: .08em; width: 2px; background: var(--ink); }
+#text { white-space: pre-wrap; overflow-wrap: break-word; }
+.theme-dot { position: absolute; left: 16px; bottom: 16px; width: 12px; height: 12px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; cursor: pointer; }
+.theme-dot[data-t="dark"] { background: var(--ink); }
+.theme-dot[data-t="auto"] { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.theme-dot:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.slots { grid-template-columns: 104px repeat(16, minmax(0, 1fr)); }
+.slots .btn { text-align: center; padding: 0; font-variant-numeric: tabular-nums; }
+.slots .btn.empty { font-style: italic; }
+.cell-in { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--surface); padding: 0 var(--pad); outline: 0; }
+.cell-in::placeholder { color: var(--ink); font-style: italic; opacity: 1; }
+.cell-in:focus { background: var(--surface-inverse); color: var(--ink-inverse); }
+.cell-in:focus::placeholder { color: var(--ink-inverse); }
+.fx-name .grip { cursor: grab; width: 8px; }
+.tr.is-off { grid-template-columns: 1fr; }
+.tr.is-off > :not(.fx-name) { display: none; }
+.tr.is-off > .fx-name { border-right: 0; }
+.wave { position: relative; cursor: ew-resize; touch-action: none; }
+.wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wave .t { position: absolute; right: var(--pad); top: 0; font-variant-numeric: tabular-nums; pointer-events: none; }
 </style>
 </head>
 <body>
-<div class="top">
-  <span class="lab brand">Voce locale</span>
-  <span class="lab muted" id="status" role="status">Pronto</span>
-  <button type="button" class="gz-btn gz-btn--secondary gz-btn--sm" id="offline" title="Scarica tutti i modelli per l'uso offline">Offline</button>
-  <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm gz-theme" id="theme">Auto</button>
-</div>
-
-<main class="wrap">
-  <section>
-    <div class="sh"><span class="lab">Testo</span><span class="grow"></span><span class="lab muted num" id="count"></span></div>
-    <textarea id="text" spellcheck="false" aria-label="Testo"></textarea>
+<main class="app">
+  <section class="a" id="area-a">
+    <div class="text-box"><textarea id="text" spellcheck="false" aria-label="Testo da vocalizzare"></textarea><div class="mirror" id="mirror" aria-hidden="true"></div></div>
+    <button type="button" class="theme-dot" id="theme" aria-label="Tema"></button>
   </section>
-
-  <section>
-    <div class="sh"><span class="lab">Voce</span><span class="grow"></span><span class="lab muted" id="keys">⌘↵ genera · spazio play · L loop</span></div>
-    <div class="bar">
-      <select class="gz-select" id="voice" aria-label="Voce"></select>
-      <button type="button" class="gz-btn" id="gen">Genera</button>
-      <button type="button" class="gz-btn gz-btn--secondary" id="play" disabled>Play</button>
-      <button type="button" class="gz-btn gz-btn--secondary" id="loop" aria-pressed="false">Loop</button>
-      <span class="sep"></span>
-      <button type="button" class="gz-btn gz-btn--secondary" id="wav" disabled title="Esporta con la post produzione">WAV</button>
+  <section class="b" id="grid">
+    <div class="tr" style="--n:1"><div class="td">Voce</div><select class="cell" id="voice" aria-label="Voce"></select></div>
+    <div class="tr" id="mrow"></div>
+    <div class="tr" style="grid-template-columns:1fr"><button type="button" class="btn" id="gen">Genera</button></div>
+    <div class="tr wave-row"><div class="wave" id="wave"><canvas id="cv"></canvas><span class="t" id="time"></span></div></div>
+    <div class="tr" style="grid-template-columns:1fr 1fr"><button type="button" class="btn" id="play" disabled>Play</button><button type="button" class="btn" id="loop" aria-pressed="false">Loop</button></div>
+    <div class="tr slots" id="slots"></div>
+    <div class="tr" style="--n:2"><div class="td">Post</div><button type="button" class="btn" id="fx-reset">Ripristina</button><div class="td" id="env"></div></div>
+    <div id="rack"></div>
+    <div class="tr" style="grid-template-columns:minmax(0,2fr) repeat(4, minmax(0,1fr)) minmax(0,2fr)">
+      <input class="cell-in" id="fname" type="text" spellcheck="false" aria-label="Nome del file" placeholder="nome del file">
+      <button type="button" class="btn" id="wav" disabled>WAV</button>
+      <button type="button" class="btn" id="mp3" disabled>MP3</button>
+      <button type="button" class="btn" id="share" disabled>Condividi</button>
+      <button type="button" class="btn" id="offline">Offline</button>
+      <div class="td" id="status" role="status">Pronto</div>
     </div>
-    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-    <div class="notice" id="notice" role="alert" hidden></div>
-    <div class="wave" id="wave"><canvas id="cv"></canvas><span class="lab num t" id="time"></span></div>
   </section>
-
-  <section>
-    <div class="sh"><span class="lab">Modello</span><span class="lab muted" id="eng-name"></span><span class="grow"></span>
-      <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" id="m-reset">Ripristina</button></div>
-    <div class="grid-p" id="mparams"></div>
-  </section>
-
-  <section>
-    <div class="sh"><span class="lab">Post produzione</span><span class="grow"></span>
-      <div class="row" id="presets"></div>
-      <button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" id="fx-reset">Ripristina</button></div>
-    <div class="rack" id="rack"></div>
-  </section>
-
-  <footer>
-    <span class="lab muted">Kokoro 82M · Piper · ONNX Runtime Web · eSpeak NG</span>
-    <span class="lab muted" id="env"></span>
-  </footer>
 </main>
 
 <script>
@@ -213,7 +173,7 @@ const VOICES = [
   ...PV.map((p) => ({ ...p, id: "p:" + p.id, eng: "piper" })),
 ];
 const voiceById = (id) => VOICES.find((v) => v.id === id) || VOICES[0];
-const CORE = [["lib/ort.bundle.js", 468407], ["lib/ort-wasm.wasm", 11246032], ["lib/phonemize.js", 120714], ["lib/phonemize.wasm", 635212], ["lib/espeak-ng-data.bin", 18077249], ["lib/kokoro_vocab.json", 1152]];
+const CORE = [["lib/lame.min.js", 156043], ["lib/ort.bundle.js", 468407], ["lib/ort-wasm.wasm", 11246032], ["lib/phonemize.js", 120714], ["lib/phonemize.wasm", 635212], ["lib/espeak-ng-data.bin", 18077249], ["lib/kokoro_vocab.json", 1152]];
 const ALL_FILES = [...CORE, [KOKORO.file, KOKORO.size], ...KV.map(([id]) => ["voices/" + id + ".bin", 522240]), ...PV.map((p) => [p.file, p.size])];
 
 /* ---------- parametri ---------- */
@@ -377,36 +337,58 @@ const st = { ort: null, phonData: null, phonWasm: null, vocab: null, styles: {},
 let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set("state", S), 300); };
 
 /* ---------- interfaccia ---------- */
-function status(t, breath) { const s = $("status"); s.textContent = t; s.classList.toggle("breath", !!breath); }
-function notice(t) { const n = $("notice"); n.textContent = t || ""; n.hidden = !t; }
-function meter(f) { $("meter").style.width = Math.round(f * 100) + "%"; $("meter").parentNode.classList.toggle("on", f > 0 && f < 1); }
+let noticeOn = false;
+function status(t, breath) { if (noticeOn && !breath) return; const s = $("status"); s.textContent = t; s.title = t; s.classList.toggle("breath", !!breath); }
+function notice(t) { noticeOn = false; if (t) { status(t); noticeOn = true; setTimeout(() => { noticeOn = false; }, 6000); } }
+function meter() {}
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 function fader(d, obj, cb) {
-  const row = el("label", "pr"), lab = el("span", "pl", d.label), inp = el("input", "gz-fader"), out = el("output");
-  inp.type = "range";
+  const cell = el("div", "knob"), lab = el("span", "knob__label", d.label), rail = el("span", "knob__rail"), out = el("span", "knob__value"), inp = el("input");
+  inp.type = "range"; inp.setAttribute("aria-label", d.label);
   const toT = (v) => d.log ? Math.log(v / d.min) / Math.log(d.max / d.min) : v;
   const fromT = (t) => d.log ? d.min * Math.pow(d.max / d.min, t) : t;
   if (d.log) { inp.min = 0; inp.max = 1; inp.step = 0.001; } else { inp.min = d.min; inp.max = d.max; inp.step = d.step || 0.01; }
   const show = () => { inp.value = toT(obj[d.k]); out.textContent = d.fmt(obj[d.k]); };
-  inp.addEventListener("input", () => { obj[d.k] = fromT(+inp.value); out.textContent = d.fmt(obj[d.k]); cb && cb(d.k); });
-  lab.title = "Doppio clic: valore iniziale";
+  const commit = () => { obj[d.k] = fromT(+inp.value); out.textContent = d.fmt(obj[d.k]); cb && cb(d.k); };
+  inp.addEventListener("input", commit);
+  lab.title = "Doppio clic: valore iniziale · rotella o trackpad sopra la cella: regola";
   lab.addEventListener("dblclick", (e) => { e.preventDefault(); obj[d.k] = d.v; show(); cb && cb(d.k); });
-  row.append(lab, inp, out); row.sync = show; show();
-  return row;
+  // rotella / trackpad sopra la cella: regola il valore (Maiusc = fine)
+  let acc = 0;
+  cell.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const span = +inp.max - +inp.min, delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) * (e.deltaMode === 1 ? 16 : 1);
+    acc += delta * span * (e.shiftKey ? 0.0006 : 0.003);
+    const st = d.log ? 0.001 : +inp.step; if (Math.abs(acc) < st) return;
+    const n = Math.trunc(acc / st) * st; acc -= n;
+    const v = Math.min(+inp.max, Math.max(+inp.min, +inp.value + n)); if (v === +inp.value) return;
+    inp.value = v; commit();
+  }, { passive: false });
+  cell.addEventListener("mouseenter", () => cell.classList.add("is-hot"));
+  cell.addEventListener("mouseleave", () => cell.classList.remove("is-hot"));
+  rail.append(inp); cell.append(lab, rail, out); cell.sync = show; show();
+  return cell;
 }
-
-// testo
+// testo: nessuna barra di scorrimento, il corpo si adatta all'area
 $("text").value = S.text;
-const count = () => { $("count").textContent = nf($("text").value.trim().length) + " caratteri"; };
-$("text").addEventListener("input", () => { S.text = $("text").value; count(); save(); }); count();
+let fitText = function () {
+  const t = $("text"), box = t.parentNode, H = t.clientHeight;
+  let lo = 12, hi = 120;
+  t.style.fontSize = hi + "px"; if (t.scrollHeight <= H) return;
+  while (hi - lo > 0.5) { const m = (lo + hi) / 2; t.style.fontSize = m + "px"; if (t.scrollHeight <= H) lo = m; else hi = m; }
+  t.style.fontSize = lo + "px";
+}
+const _fit = fitText; fitText = function () { _fit(); $("mirror").style.fontSize = $("text").style.fontSize; caretAt(st.caret, true); };
+$("text").addEventListener("input", () => { S.text = $("text").value; fitText(); save(); });
+addEventListener("resize", fitText);
 
 // elenco voci
 const GROUPS = [["kokoro", "IT", "Kokoro · Italiano"], ["kokoro", "US", "Kokoro · English US"], ["kokoro", "UK", "Kokoro · English UK"],
   ["piper", "IT", "Piper · Italiano"], ["piper", "US", "Piper · English US"], ["piper", "UK", "Piper · English UK"]];
 const optList = (filter) => GROUPS.map(([eng, lang, label]) => {
   const vs = VOICES.filter((v) => v.eng === eng && v.lang === lang && (!filter || filter(v)));
-  return vs.length ? `<optgroup label="${label}">${vs.map((v) => `<option value="${v.id}">${v.name} · ${v.g}${v.eng === "piper" ? " · " + nf(v.rate / 1000, 1) + " kHz" : ""}</option>`).join("")}</optgroup>` : "";
+  return vs.length ? `<optgroup label="${label}">${vs.map((v) => `<option value="${v.id}">${v.eng === "kokoro" ? "Kokoro" : "Piper"} · ${v.name} · ${v.lang} ${v.g}</option>`).join("")}</optgroup>` : "";
 }).join("");
 $("voice").innerHTML = optList();
 $("voice").value = voiceById(S.voice).id;
@@ -417,94 +399,128 @@ $("voice").addEventListener("change", () => {
 });
 
 function renderModel() {
-  const v = voiceById(S.voice), box = $("mparams"); box.innerHTML = "";
-  $("eng-name").textContent = v.eng === "kokoro" ? "Kokoro 82M · 24 kHz" : "Piper " + v.name + " · " + nf(v.rate / 1000, 2) + " kHz";
+  const v = voiceById(S.voice), row = $("mrow"); row.innerHTML = "";
+  const name = el("button", "btn", v.eng === "kokoro" ? "Kokoro" : "Piper"); name.type = "button"; name.title = "Clic: valori iniziali del modello";
+  name.addEventListener("click", () => { if (v.eng === "kokoro") Object.assign(S.kp, defs(MPK)); else Object.assign(S.pp, defs(MPP), { ns: v.ns, nw: v.nw }); renderModel(); save(); markDirty(); });
+  row.append(name);
   if (v.eng === "kokoro") {
-    const pick = el("label", "pick"); pick.append(el("span", "lab", "Voce B"));
-    const sel = el("select", "gz-select gz-select--sm"); sel.innerHTML = optList((x) => x.eng === "kokoro"); sel.value = S.k2;
-    sel.addEventListener("change", () => { S.k2 = sel.value; save(); markDirty(); }); pick.append(sel);
-    box.append(pick);
-    MPK.forEach((d) => box.append(fader(d, S.kp, () => { save(); markDirty(); })));
-  } else {
-    MPP.forEach((d) => box.append(fader(d, S.pp, () => { save(); markDirty(); })));
-  }
+    const cell = el("label", "knob knob--sel"); cell.append(el("span", "knob__label", "Voce B"));
+    const sel = el("select"); sel.innerHTML = KV.map(([id, nm, lang, g]) => `<option value="k:${id}">${nm} · ${lang} ${g}</option>`).join(""); sel.value = S.k2;
+    sel.addEventListener("change", () => { S.k2 = sel.value; save(); markDirty(); });
+    cell.append(sel); row.append(cell);
+    MPK.forEach((d) => row.append(fader(d, S.kp, () => { save(); markDirty(); })));
+  } else MPP.forEach((d) => row.append(fader(d, S.pp, () => { save(); markDirty(); })));
+  row.style.setProperty("--n", row.children.length - 1);
 }
-$("m-reset").addEventListener("click", () => { const v = voiceById(S.voice);
-  if (v.eng === "kokoro") Object.assign(S.kp, defs(MPK)); else Object.assign(S.pp, defs(MPP), { ns: v.ns, nw: v.nw });
-  renderModel(); save(); markDirty(); });
 renderModel();
 
-// rack
-function modHead(name, obj, onToggle, grip, idx) {
-  const h = el("div", "mod-h");
-  if (grip) { const g = el("span", "grip", "⠿"); g.title = "Trascina per cambiare l'ordine"; h.append(g); }
-  if (idx != null) h.append(el("span", "idx", idx));
-  h.append(el("span", "lab n", name));
-  if (obj) { const t = el("input", "gz-toggle"); t.type = "checkbox"; t.checked = obj.on; t.setAttribute("aria-label", name);
-    t.addEventListener("change", () => { obj.on = t.checked; onToggle(); }); h.append(t); h.tog = t; }
-  return h;
-}
+// righe dei filtri
 const MODS = {};
+function fxRow(id, name, P, params, onToggle, onParam, drag) {
+  const row = el("div", "tr" + (P && !P.on ? " is-off" : "")); row.style.setProperty("--n", params.length); if (drag) row.dataset.fx = id;
+  const n = el("div", "fx-name"), flag = el("span", "flag" + (P && P.on ? " on" : ""));
+  if (drag) { n.draggable = true; n.append(el("span", "grip", "⠿")); }
+  if (P) { n.tabIndex = 0; n.title = "Clic: acceso / spento" + (drag ? " · trascina per cambiare l'ordine" : "");
+    const tog = () => { P.on = !P.on; flag.classList.toggle("on", P.on); row.classList.toggle("is-off", !P.on); onToggle(); };
+    n.addEventListener("click", tog); n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } });
+    n.append(flag); }
+  n.append(el("span", null, name)); row.append(n);
+  params.forEach((d) => row.append(fader(d, P || S.out, onParam)));
+  row.sync = () => { if (P) { flag.classList.toggle("on", P.on); row.classList.toggle("is-off", !P.on); } row.querySelectorAll(".knob").forEach((c) => c.sync && c.sync()); };
+  return row;
+}
 function buildRack() {
-  const r = $("rack"); r.innerHTML = "";
-  // timbro: prima della catena, calcolato sul file generato
-  const tm = el("div", "mod fixed" + (S.timbre.on ? "" : " off")); tm.id = "m-timbre";
-  const th = modHead("Voce · timbro", S.timbre, () => { tm.classList.toggle("off", !S.timbre.on); save(); timbreChanged(); });
-  tm.append(th); TIMBRE.forEach((d) => tm.append(fader(d, S.timbre, () => { if (!S.timbre.on) { S.timbre.on = true; th.tog.checked = true; tm.classList.remove("off"); } save(); timbreChanged(); })));
-  tm.sync = () => { th.tog.checked = S.timbre.on; tm.classList.toggle("off", !S.timbre.on); tm.querySelectorAll(".pr").forEach((p) => p.sync()); };
-  MODS.timbre = tm; r.append(tm);
-  FX_IDS.forEach((id) => {
-    const D = FXD[id], P = S.fx[id], m = el("div", "mod" + (P.on ? "" : " off")); m.dataset.fx = id;
-    const h = modHead(D.name, P, () => { m.classList.toggle("off", !P.on); save(); applyFx(); }, true, "");
-    m.append(h); D.p.forEach((d) => m.append(fader(d, P, () => { if (!P.on) { P.on = true; h.tog.checked = true; m.classList.remove("off"); } save(); applyFx(); })));
-    m.sync = () => { h.tog.checked = P.on; m.classList.toggle("off", !P.on); m.querySelectorAll(".pr").forEach((p) => p.sync()); };
-    MODS[id] = m;
-  });
-  const om = el("div", "mod fixed"); om.append(modHead("Uscita · limitatore", null));
-  OUT.forEach((d) => om.append(fader(d, S.out, () => { save(); applyFx(); })));
-  om.sync = () => om.querySelectorAll(".pr").forEach((p) => p.sync());
-  MODS.out = om;
+  MODS.timbre = fxRow("timbre", "Timbro", S.timbre, TIMBRE, () => { save(); timbreChanged(); }, () => { save(); timbreChanged(); }, false);
+  FX_IDS.forEach((id) => { MODS[id] = fxRow(id, FXD[id].name, S.fx[id], FXD[id].p, () => { save(); applyFx(); }, () => { save(); applyFx(); }, true); });
+  MODS.out = fxRow("out", "Uscita", null, OUT, null, () => { save(); applyFx(); }, false);
   placeRack();
 }
-function placeRack() {
-  const r = $("rack"); r.append(MODS.timbre);
-  S.order.forEach((id, i) => { MODS[id].querySelector(".idx").textContent = String(i + 1).padStart(2, "0"); r.append(MODS[id]); });
-  r.append(MODS.out);
-}
+function placeRack() { const r = $("rack"); r.append(MODS.timbre); S.order.forEach((id) => r.append(MODS[id])); r.append(MODS.out); }
 buildRack();
 
 // trascinamento per riordinare
 let dragId = null;
-$("rack").addEventListener("mousedown", (e) => { const g = e.target.closest(".grip"); if (g) g.closest(".mod").draggable = true; });
-$("rack").addEventListener("mouseup", () => document.querySelectorAll(".mod[draggable=true]").forEach((m) => m.draggable = false));
-$("rack").addEventListener("dragstart", (e) => { const m = e.target.closest(".mod[data-fx]"); if (!m) return; dragId = m.dataset.fx; m.classList.add("drag");
+$("rack").addEventListener("dragstart", (e) => { const m = e.target.closest(".tr[data-fx]"); if (!m) return; dragId = m.dataset.fx; m.classList.add("drag");
   e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (err) {} });
-const clearDrop = () => document.querySelectorAll(".drop-l,.drop-r").forEach((x) => x.classList.remove("drop-l", "drop-r"));
-$("rack").addEventListener("dragover", (e) => { if (!dragId) return; const m = e.target.closest(".mod[data-fx]"); if (!m || m.dataset.fx === dragId) return;
-  e.preventDefault(); const r = m.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2; clearDrop(); m.classList.add(after ? "drop-r" : "drop-l"); });
-$("rack").addEventListener("drop", (e) => { if (!dragId) return; e.preventDefault(); const m = e.target.closest(".mod[data-fx]");
-  if (m && m.dataset.fx !== dragId) { const after = m.classList.contains("drop-r"); const o = S.order.filter((x) => x !== dragId);
+const clearDrop = () => document.querySelectorAll(".drop-t,.drop-b").forEach((x) => x.classList.remove("drop-t", "drop-b"));
+$("rack").addEventListener("dragover", (e) => { if (!dragId) return; const m = e.target.closest(".tr[data-fx]"); if (!m || m.dataset.fx === dragId) return;
+  e.preventDefault(); const r = m.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; clearDrop(); m.classList.add(after ? "drop-b" : "drop-t"); });
+$("rack").addEventListener("drop", (e) => { if (!dragId) return; e.preventDefault(); const m = e.target.closest(".tr[data-fx]");
+  if (m && m.dataset.fx !== dragId) { const after = m.classList.contains("drop-b"); const o = S.order.filter((x) => x !== dragId);
     o.splice(o.indexOf(m.dataset.fx) + (after ? 1 : 0), 0, dragId); S.order = o; placeRack(); connectChain(); save(); }
   clearDrop(); });
-$("rack").addEventListener("dragend", () => { clearDrop(); document.querySelectorAll(".mod").forEach((m) => { m.classList.remove("drag"); m.draggable = false; }); dragId = null; });
+$("rack").addEventListener("dragend", () => { clearDrop(); document.querySelectorAll("#rack .tr").forEach((m) => m.classList.remove("drag")); dragId = null; });
 
-// preset
-$("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" class="gz-btn gz-btn--ghost gz-btn--sm" data-p="${i}">${p.name}</button>`).join("");
-$("presets").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; applyPreset(PRESETS[+b.dataset.p]); });
-function applyPreset(pr) {
-  const fx = fxDefaults(); for (const id in pr.fx) Object.assign(fx[id], pr.fx[id], { on: true });
-  FX_IDS.forEach((id) => Object.assign(S.fx[id], fx[id]));
-  Object.assign(S.timbre, defs(TIMBRE), pr.t, { on: Object.keys(pr.t).length > 0 });
-  Object.values(MODS).forEach((m) => m.sync()); save(); applyFx(); timbreChanged();
+// stati: 16 slot per la post produzione (i primi 8 partono con i preset)
+const snap = () => JSON.parse(JSON.stringify({ timbre: S.timbre, fx: S.fx, order: S.order, out: S.out }));
+const presetSnap = (pr) => { const fx = fxDefaults(); for (const id in pr.fx) Object.assign(fx[id], pr.fx[id], { on: true });
+  return { name: pr.name, timbre: { ...defs(TIMBRE), ...pr.t, on: Object.keys(pr.t).length > 0 }, fx, order: FX_IDS.slice(), out: defs(OUT) }; };
+let SLOTS = store.get("slots", null) || Array.from({ length: 16 }, (_, i) => PRESETS[i] ? presetSnap(PRESETS[i]) : null);
+let curSlot = store.get("slot", -1);
+function renderSlots() {
+  const r = $("slots"); r.innerHTML = ""; const lab = el("div", "td", "Stati"); lab.title = "Clic: richiama · clic su uno vuoto o Maiusc+clic: salva · Alt+clic: svuota"; r.append(lab);
+  SLOTS.forEach((sl, i) => { const b = el("button", "btn" + (sl ? "" : " empty") + (i === curSlot ? " on" : ""), sl ? String(i + 1) : "+"); b.type = "button";
+    b.title = sl ? (sl.name ? sl.name + " · " : "") + "clic: richiama · Maiusc+clic: sovrascrivi · Alt+clic: svuota" : "Salva qui lo stato attuale";
+    b.addEventListener("click", (e) => {
+      if (e.altKey) { SLOTS[i] = null; if (curSlot === i) curSlot = -1; }
+      else if (!sl || e.shiftKey) { SLOTS[i] = snap(); curSlot = i; status("Stato salvato nello slot " + (i + 1)); }
+      else { loadSnap(sl); curSlot = i; }
+      store.set("slots", SLOTS); store.set("slot", curSlot); renderSlots(); });
+    r.append(b); });
 }
-$("fx-reset").addEventListener("click", () => { S.order = FX_IDS.slice(); applyPreset(PRESETS[0]); Object.assign(S.out, defs(OUT)); MODS.out.sync(); placeRack(); connectChain(); applyFx(); save(); });
+function loadSnap(sn) {
+  Object.assign(S.timbre, defs(TIMBRE), sn.timbre); FX_IDS.forEach((id) => Object.assign(S.fx[id], fxDefaults()[id], sn.fx[id] || {}));
+  S.order = [...(sn.order || []).filter((id) => FXD[id]), ...FX_IDS.filter((id) => !(sn.order || []).includes(id))]; Object.assign(S.out, defs(OUT), sn.out);
+  Object.values(MODS).forEach((m) => m.sync()); placeRack(); connectChain(); save(); applyFx(); timbreChanged();
+}
+renderSlots();
+const leaveSlot = () => { if (curSlot >= 0) { curSlot = -1; store.set("slot", -1); renderSlots(); } };
+$("rack").addEventListener("input", leaveSlot); $("rack").addEventListener("click", (e) => { if (e.target.closest(".fx-name")) leaveSlot(); });
+$("fx-reset").addEventListener("click", () => { loadSnap(presetSnap(PRESETS[0])); leaveSlot(); });
 
-// tema
-const THEMES = { auto: "Auto", light: "Chiaro", dark: "Scuro" };
-function setTheme(t) { S.theme = t; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t; $("theme").textContent = THEMES[t]; drawWave(); }
+// tema: pallino in basso a sinistra (vuoto chiaro, pieno scuro, metà automatico)
+const THEMES = { auto: "Tema automatico", light: "Tema chiaro", dark: "Tema scuro" };
+function setTheme(t) { S.theme = t; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
+  $("theme").dataset.t = t; $("theme").title = THEMES[t]; drawWave(); }
 $("theme").addEventListener("click", () => { setTheme(S.theme === "auto" ? "light" : S.theme === "light" ? "dark" : "auto"); save(); });
 setTheme(S.theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawWave());
+
+// cursore nel testo, legato all'audio
+const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const synced = () => st.map && st.map.text === $("text").value;
+function charAtTime(t) { const g = st.map.segs; for (let i = 0; i < g.length; i++) { const s = g[i]; if (t < s.t0) return s.c0; if (t <= s.t1) return Math.round(s.c0 + (t - s.t0) / Math.max(1e-3, s.t1 - s.t0) * (s.c1 - s.c0)); }
+  return g.length ? g[g.length - 1].c1 : 0; }
+function timeAtChar(c) { const g = st.map.segs; for (let i = 0; i < g.length; i++) { const s = g[i]; if (c < s.c0) return s.t0; if (c <= s.c1) return s.t0 + (c - s.c0) / Math.max(1, s.c1 - s.c0) * (s.t1 - s.t0); }
+  return g.length ? g[g.length - 1].t1 : 0; }
+st.caret = -1;
+function caretAt(c, force) {
+  if (c === st.caret && !force) return; st.caret = c; const t = $("text").value, m = $("mirror");
+  if (c < 0 || !synced()) { m.textContent = ""; return; }
+  m.innerHTML = esc(t.slice(0, c)) + '<span class="caret"></span>' + esc(t.slice(c)) + "\n";
+}
+function caretFromTime(pos) { if (synced() && pos >= 0) caretAt(charAtTime(pos)); }
+$("text").addEventListener("input", () => { if (!synced()) caretAt(-1, true); });
+// clic nel testo: porta l'audio a quel punto (se suona, salta lì); Alt+trascina: scrubbing sul testo
+$("text").addEventListener("click", async (e) => {
+  if (!synced() || e.altKey || !st.proc) return; const c = $("text").selectionStart, t = timeAtChar(c); caretAt(c);
+  st.seek = t; if (st.player) { await ensureCtx(); playFull(t); } else drawWave(t);
+});
+function charFromPoint(x, y) {
+  const m = $("mirror"); if (!synced()) return -1; if (st.caret < 0) caretAt(0, true);
+  m.style.pointerEvents = "auto"; m.style.zIndex = 5; let c = -1;
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null, p = !r && document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
+  const node = r ? r.startContainer : p && p.offsetNode, o = r ? r.startOffset : p && p.offset;
+  if (node && m.contains(node)) { let n = 0; for (const ch of m.childNodes) { if (ch === node || ch.contains(node)) { c = n + o; break; } if (ch.nodeType === 3) n += ch.length; } }
+  m.style.pointerEvents = ""; m.style.zIndex = ""; return c;
+}
+$("text").addEventListener("mousedown", async (e) => {
+  if (!e.altKey || !synced() || !st.proc) return; e.preventDefault(); await ensureCtx();
+  const go = (ev) => { const c = charFromPoint(ev.clientX, ev.clientY); if (c >= 0) { scrub.target = timeAtChar(c); } };
+  go(e); startScrub(); const mv = (ev) => go(ev), up = () => { removeEventListener("mousemove", mv); removeEventListener("mouseup", up); stopScrub(); };
+  addEventListener("mousemove", mv); addEventListener("mouseup", up);
+});
+requestAnimationFrame(fitText);
 
 /* ---------- worklet e DSP ---------- */
 const WORKLETS = `
@@ -691,19 +707,50 @@ function playFull(offset = 0, when = 0) {
   const src = c.createBufferSource(); src.buffer = b; src.loop = S.loop; src.connect(st.chain.input);
   const at = Math.max(when, c.currentTime + 0.02); offset = Math.min(offset, b.duration - 0.001);
   src.start(at, offset); const p = { src, startAt: at - offset, dur: b.duration }; st.player = p;
-  src.onended = () => { if (st.player === p) { st.player = null; uiPlay(); } };
+  src.onended = () => { if (st.player === p) { st.player = null; st.seek = 0; uiPlay(); drawWave(); } };
   uiPlay(); tick();
 }
 function stopPlayer() { if (st.player) { const p = st.player; st.player = null; try { p.src.onended = null; p.src.stop(); } catch (e) {} } }
 function position() { const p = st.player; if (!p) return -1; const t = st.actx.currentTime - p.startAt; if (t < 0) return 0; return S.loop ? t % p.dur : Math.min(t, p.dur); }
-function stopAll() { stopStream(); stopPlayer(); st.pendingLoop = false; if (st.actx) st.cursor = st.actx.currentTime; uiPlay(); }
+function stopAll() { const p = position(); if (p >= 0) st.seek = p; stopStream(); stopPlayer(); st.pendingLoop = false; if (st.actx) st.cursor = st.actx.currentTime; uiPlay(); }
 function uiPlay() { const playing = !!st.player || st.sources.length > 0; $("play").textContent = playing ? "Stop" : "Play"; $("play").disabled = !playing && !st.proc;
-  $("wav").disabled = !st.proc || st.busy; $("play").classList.toggle("on", playing); }
-$("play").addEventListener("click", async () => { if (st.player || st.sources.length) { stopAll(); return; } await ensureCtx(); playFull(0); });
+  $("wav").disabled = $("mp3").disabled = $("share").disabled = !st.proc || st.busy; $("play").classList.toggle("on", playing); }
+$("play").addEventListener("click", async () => { if (st.player || st.sources.length) { stopAll(); return; } await ensureCtx(); playFull(st.seek || 0); });
 function setLoop(v) { S.loop = v; $("loop").classList.toggle("on", v); $("loop").setAttribute("aria-pressed", v); if (st.player) { st.player.src.loop = v;
   if (v) { const t = st.actx.currentTime - st.player.startAt; st.player.startAt = st.actx.currentTime - (t % st.player.dur); } } save(); }
 $("loop").addEventListener("click", () => setLoop(!S.loop)); setLoop(S.loop);
-$("wave").addEventListener("click", async (e) => { if (!st.proc) return; await ensureCtx(); const r = $("wave").getBoundingClientRect(); stopStream(); playFull((e.clientX - r.left) / r.width * st.proc.length / st.rate); });
+// waveform: clic = suona da quel punto; trascina = scrubbing a nastro (il tono segue la velocità)
+const scrub = { on: false, down: false, x0: 0, src: null, pos: 0, target: 0, rate: 0, last: 0, raf: 0 };
+const waveX = (e) => { const r = $("wave").getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+$("wave").addEventListener("pointerdown", async (e) => {
+  if (!st.proc) return; e.preventDefault(); $("wave").setPointerCapture(e.pointerId);
+  scrub.down = true; scrub.on = false; scrub.x0 = e.clientX; scrub.target = waveX(e) * st.proc.length / st.rate; await ensureCtx();
+});
+$("wave").addEventListener("pointermove", (e) => {
+  if (!scrub.down) return; scrub.target = waveX(e) * st.proc.length / st.rate;
+  if (!scrub.on && Math.abs(e.clientX - scrub.x0) > 3) startScrub();
+});
+const endWave = (e) => {
+  if (!scrub.down) return; scrub.down = false;
+  if (scrub.on) stopScrub(); else { stopStream(); playFull(scrub.target); }
+};
+$("wave").addEventListener("pointerup", endWave); $("wave").addEventListener("pointercancel", endWave);
+function startScrub() {
+  stopStream(); stopPlayer(); scrub.on = true;
+  const c = st.actx, b = c.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
+  const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.playbackRate.value = 0; src.connect(st.chain.input);
+  scrub.pos = scrub.target; src.start(0, scrub.pos); scrub.src = src; scrub.rate = 0; scrub.last = performance.now();
+  const step = () => {
+    if (!scrub.on) return; const now = performance.now(), dt = Math.min(0.05, (now - scrub.last) / 1000); scrub.last = now;
+    scrub.pos += scrub.rate * dt;
+    const want = Math.max(-4, Math.min(4, (scrub.target - scrub.pos) * 10));
+    scrub.rate += (want - scrub.rate) * Math.min(1, dt * 25);
+    src.playbackRate.setTargetAtTime(scrub.rate, c.currentTime, 0.01);
+    drawWave(scrub.pos); scrub.raf = requestAnimationFrame(step);
+  };
+  step();
+}
+function stopScrub() { if (scrub.on) st.seek = ((scrub.pos % (st.proc.length / st.rate)) + st.proc.length / st.rate) % (st.proc.length / st.rate); scrub.on = false; cancelAnimationFrame(scrub.raf); if (scrub.src) { try { scrub.src.stop(); } catch (e) {} scrub.src = null; } drawWave(); }
 
 let tmT = 0, tmGen = 0;
 function timbreChanged() {
@@ -714,7 +761,7 @@ function timbreChanged() {
 }
 
 // forma d'onda
-function drawWave() {
+function drawWave(forcePos) {
   const cv = $("cv"), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   const g = cv.getContext("2d"), ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#000";
   g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = ink; const W = cv.width, Hh = cv.height, mid = Hh / 2;
@@ -723,7 +770,9 @@ function drawWave() {
   for (let px = 0; px < W; px++) { let lo = 0, hi = 0; const a = Math.floor(px * spp), b = Math.min(x.length, Math.floor((px + 1) * spp) + 1);
     for (let i = a; i < b; i++) { const v = x[i]; if (v < lo) lo = v; else if (v > hi) hi = v; }
     g.fillRect(px, mid - hi * mid * 0.95, 1, Math.max(dpr, (hi - lo) * mid * 0.95)); }
-  const pos = position(); const dur = x.length / st.rate;
+  const dur = x.length / st.rate; let pos = forcePos != null ? ((forcePos % dur) + dur) % dur : position();
+  if (pos < 0 && st.seek != null) pos = Math.min(st.seek, dur);
+  if (pos >= 0) caretFromTime(pos); else caretAt(-1);
   if (pos >= 0) { g.fillRect(Math.round(pos / dur * W), 0, Math.max(1, dpr), Hh); }
   $("time").textContent = (pos >= 0 ? nf(pos, 1) + " / " : "") + nf(dur, 1) + " s";
 }
@@ -774,11 +823,14 @@ function phonemize(text, lang) {
   });
 }
 function sentences(text) {
-  const parts = text.replace(/\s+/g, " ").trim().match(/[^.!?…;]+[.!?…;]*["»”)]?\s*/g) || [];
-  const out = [];
-  for (let p of parts) { p = p.trim(); if (!p) continue;
-    while (p.length > 160) { let cut = p.lastIndexOf(",", 160); if (cut < 40) cut = p.lastIndexOf(" ", 160); if (cut < 1) cut = 160; out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim(); }
-    if (p) out.push(p); }
+  // frasi con la loro posizione nel testo originale (per il cursore nel testo)
+  const out = [], re = /[^.!?…;]+[.!?…;]*["»”)]?/g; let m;
+  const push = (c0, c1) => { while (c0 < c1 && /\s/.test(text[c0])) c0++; while (c1 > c0 && /\s/.test(text[c1 - 1])) c1--; if (c1 > c0) out.push({ s: text.slice(c0, c1).replace(/\s+/g, " "), c0, c1 }); };
+  while ((m = re.exec(text))) {
+    let c0 = m.index; const end = m.index + m[0].length;
+    while (end - c0 > 160) { const seg = text.slice(c0, c0 + 160); let cut = seg.lastIndexOf(","); if (cut < 40) cut = seg.lastIndexOf(" "); if (cut < 1) cut = 159; push(c0, c0 + cut + 1); c0 += cut + 1; }
+    push(c0, end);
+  }
   return out;
 }
 function kokoroPhon(s, lang) {
@@ -815,37 +867,37 @@ async function synth(v, ph) {
 
 async function generate() {
   if (st.busy) return;
-  const text = $("text").value.trim();
-  if (!text) { notice("La casella del testo è vuota."); return; }
+  const text = $("text").value;
+  if (!text.trim()) { notice("La casella del testo è vuota."); return; }
   notice(""); await ensureCtx(); stopAll(); st.busy = true; $("gen").disabled = true; uiPlay();
   const my = ++st.runId, v = voiceById(S.voice), lang = v.eng === "kokoro" ? ESPEAK[v.lang] : v.esp, rate = v.eng === "kokoro" ? KOKORO.rate : v.rate;
   const pause = v.eng === "kokoro" ? S.kp.pause : S.pp.pause;
   try {
     await loadCore();
-    const sents = sentences(text), raw = [], t0 = performance.now(); let gen = 0;
+    const sents = sentences(text), raw = [], segs = [], t0 = performance.now(); let gen = 0, off = 0;
     if (v.eng === "kokoro") await loadModel("kokoro", KOKORO.file, KOKORO.size, "Kokoro"); else await loadModel(v.id, v.file, v.size, "Piper " + v.name);
     st.cursor = 0;
     for (let i = 0; i < sents.length; i++) {
       if (my !== st.runId) break;
       status(`${v.name} · frase ${i + 1} di ${sents.length}`, true); meter((i + 0.5) / sents.length);
       await new Promise((r) => setTimeout(r, 0));
-      const ph = await phonemize(sents[i], lang);
+      const ph = await phonemize(sents[i].s, lang);
       const g0 = performance.now(); const w = await synth(v, ph); gen += performance.now() - g0;
       const pad = i < sents.length - 1 ? Math.round(pause / 1000 * rate) : Math.round(0.15 * rate);
       const chunk = new Float32Array(w.length + pad); chunk.set(w); raw.push(chunk);
+      segs.push({ t0: off / rate, t1: (off + w.length) / rate, c0: sents[i].c0, c1: sents[i].c1 }); off += chunk.length;
       if (my === st.runId) enqueue(await applyTimbre(chunk, rate), rate);
     }
     meter(0);
     if (my === st.runId && raw.length) {
       const n = raw.reduce((s, c) => s + c.length, 0), all = new Float32Array(n); let o = 0; raw.forEach((c) => { all.set(c, o); o += c.length; });
-      st.raw = all; st.rate = rate; st.proc = await applyTimbre(all, rate); st.dirty = false; drawWave();
+      st.raw = all; st.rate = rate; st.map = { text, segs }; st.seek = 0; st.proc = await applyTimbre(all, rate); st.dirty = false; drawWave(); $("fname").placeholder = defaultName();
       const dur = n / rate;
       status(`${v.name} · ${nf(dur, 1)} s di voce in ${nf(gen / 1000, 1)} s · ${nf(dur / (gen / 1000), 1)}× tempo reale`);
       if (S.loop) { const end = st.cursor; setTimeout(() => { if (my === st.runId && S.loop && !st.player) { stopStream(); playFull(0, end); } }, Math.max(0, (end - st.actx.currentTime) * 1000 - 120)); }
     } else status("Fermato");
   } catch (err) {
-    console.error(err); meter(0); status("Errore");
-    if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
+    console.error(err); meter(0); if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
     else notice(/fetch/.test(err.message) ? "Un file del modello non si è scaricato. Serve la connessione la prima volta (o il pulsante Offline)." :
       /memory|allocation/i.test(String(err)) ? "Memoria esaurita. Ricarica la pagina." : "Sintesi non riuscita: " + String(err.message || err).slice(0, 140));
   }
@@ -870,21 +922,43 @@ function wav16(chs, rate) {
   let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < C; c++, o += 2) b.setInt16(o, Math.max(-1, Math.min(1, chs[c][i])) * 32767, true);
   return new Blob([b.buffer], { type: "audio/wav" });
 }
-$("wav").addEventListener("click", async () => {
-  if (!st.proc) return; $("wav").disabled = true; status("Esporto il WAV…", true);
+function defaultName() { const d = new Date(); return `voce-${voiceById(S.voice).name.toLowerCase()}-${d.toISOString().slice(0, 16).replace(/[-:T]/g, "")}`; }
+function fileName(ext) { const n = ($("fname").value.trim() || $("fname").placeholder || defaultName()).replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(wav|mp3)$/i, ""); return n + "." + ext; }
+async function renderAudio() {
+  const sr = 48000, tail = 3, len = Math.ceil((st.proc.length / st.rate + tail) * sr), oc = new OfflineAudioContext(2, len, sr);
+  const ch = await buildChain(oc), b = oc.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
+  const src = oc.createBufferSource(); src.buffer = b; src.connect(ch.input); src.start(0.05);
+  const out = await oc.startRendering(); let last = out.length - 1; const L = out.getChannelData(0), R = out.getChannelData(1);
+  while (last > sr && Math.abs(L[last]) < 1e-4 && Math.abs(R[last]) < 1e-4) last--;
+  return { L: L.subarray(0, last + 1), R: R.subarray(0, last + 1), sr };
+}
+let lameP = null;
+function loadLame() { return lameP || (lameP = new Promise((res, rej) => { const s = document.createElement("script"); s.src = BASE + "lib/lame.min.js"; s.onload = () => res(window.lamejs); s.onerror = rej; document.head.appendChild(s); })); }
+async function mp3(L, R, sr) {
+  const lame = await loadLame(), enc = new lame.Mp3Encoder(2, sr, 192), N = 1152, parts = [];
+  const i16 = (x) => { const o = new Int16Array(x.length); for (let i = 0; i < x.length; i++) o[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return o; };
+  const l = i16(L), r = i16(R);
+  for (let i = 0; i < l.length; i += N) { const b = enc.encodeBuffer(l.subarray(i, i + N), r.subarray(i, i + N)); if (b.length) parts.push(new Uint8Array(b)); if (i % (N * 200) === 0) await new Promise((z) => setTimeout(z, 0)); }
+  const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
+  return new Blob(parts, { type: "audio/mpeg" });
+}
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function exportAudio(kind) {
+  if (!st.proc) return; ["wav", "mp3", "share"].forEach((k) => $(k).disabled = true); status("Preparo l'audio…", true);
   try {
-    const sr = 48000, tail = 3, len = Math.ceil((st.proc.length / st.rate + tail) * sr), oc = new OfflineAudioContext(2, len, sr);
-    const ch = await buildChain(oc), b = oc.createBuffer(1, st.proc.length, st.rate); b.getChannelData(0).set(st.proc);
-    const src = oc.createBufferSource(); src.buffer = b; src.connect(ch.input); src.start(0.05);
-    const out = await oc.startRendering(); let last = out.length - 1; const L = out.getChannelData(0), R = out.getChannelData(1);
-    while (last > sr && Math.abs(L[last]) < 1e-4 && Math.abs(R[last]) < 1e-4) last--;
-    const a = document.createElement("a"), d = new Date();
-    a.href = URL.createObjectURL(wav16([L.subarray(0, last + 1), R.subarray(0, last + 1)], sr));
-    a.download = `voce-${voiceById(S.voice).name.toLowerCase()}-${d.toISOString().slice(0, 16).replace(/[-:T]/g, "")}.wav`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); status("WAV esportato");
-  } catch (err) { console.error(err); status("Errore"); notice("Esportazione non riuscita: " + String(err.message || err).slice(0, 140)); }
+    const { L, R, sr } = await renderAudio();
+    const asMp3 = kind === "mp3" || (kind === "share" && S.shareMp3);
+    const blob = asMp3 ? await mp3(L, R, sr) : wav16([L, R], sr), name = fileName(asMp3 ? "mp3" : "wav");
+    const file = new File([blob], name, { type: blob.type });
+    if (kind === "share" && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); status("Condiviso: " + name); } catch (e) { status(e.name === "AbortError" ? "Condivisione annullata" : "Condivisione non riuscita"); }
+    } else { download(blob, name); status((kind === "share" ? "Condivisione non disponibile, salvato: " : "Salvato: ") + name); }
+  } catch (err) { console.error(err); notice("Esportazione non riuscita: " + String(err.message || err).slice(0, 120)); }
   uiPlay();
-});
+}
+$("wav").addEventListener("click", () => exportAudio("wav"));
+$("mp3").addEventListener("click", () => exportAudio("mp3"));
+$("share").addEventListener("click", () => exportAudio("share"));
 
 /* ---------- offline ---------- */
 const DATA_CACHE = "voce-data-v1";

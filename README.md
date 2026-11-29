@@ -13,7 +13,7 @@ Sintesi vocale tutta nel browser, solo desktop, utilizzabile offline come PWA.
 
 - `index.html`: interfaccia e logica.
 - `sw.js`: interfaccia rete-prima, modelli in cache (offline).
-- `lib/`: ONNX Runtime, phonemizer, dati eSpeak, vocabolario Kokoro.
+- `lib/`: ONNX Runtime, phonemizer, dati eSpeak, vocabolario Kokoro, lamejs (MP3, LGPL).
 - `models/`, `voices/`: modelli ONNX e voci Kokoro (scaricati da `scarica-risorse.sh`, circa 330 MB).
 
 ## Avvio in locale

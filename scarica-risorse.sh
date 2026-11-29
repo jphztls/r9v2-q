@@ -17,6 +17,7 @@ tar xzf "$TMP"/diffusionstudio-piper-wasm-1.0.0.tgz -C "$TMP"
 cp "$TMP"/package/build/piper_phonemize.js lib/phonemize.js
 cp "$TMP"/package/build/piper_phonemize.wasm lib/phonemize.wasm
 cp "$TMP"/package/build/piper_phonemize.data lib/espeak-ng-data.bin
+(cd "$TMP" && npm pack lamejs@1.2.1 >/dev/null && tar xzf lamejs-1.2.1.tgz package/lame.min.js) && cp "$TMP"/package/lame.min.js lib/
 
 echo "Kokoro 82M q8…"
 curl -fL -o models/kokoro-q8.onnx $HF/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx
