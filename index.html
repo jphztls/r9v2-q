@@ -90,7 +90,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
 .text-box { position: relative; width: 100%; height: 100%; }
 .mirror { position: absolute; inset: 0; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; overflow: visible;
   font-family: var(--font-serif); line-height: 1.3; }
-.mirror .hl { outline: 2px solid var(--ink); outline-offset: 2px; }
+.mirror .hl { outline: 1px solid var(--ink); outline-offset: 1px; }
 #text { white-space: pre-wrap; overflow-wrap: break-word; }
 .theme-dot { position: absolute; left: 16px; bottom: 16px; width: 12px; height: 12px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; cursor: pointer; }
 .theme-dot[data-t="dark"] { background: var(--ink); }
@@ -919,7 +919,7 @@ async function generate() {
       st.raw = all; st.rate = rate; st.map = { text, segs }; st.seek = 0; st.proc = await applyTimbre(all, rate); st.dirty = false; drawWave(); $("fname").placeholder = defaultName();
       const dur = n / rate;
       status(`${v.name} · ${nf(dur, 1)} s di voce in ${nf(gen / 1000, 1)} s · ${nf(dur / (gen / 1000), 1)}× tempo reale`);
-      st.live = null; drawWave(); playFull(0);
+      st.live = null; drawWave(0);
     } else status("Fermato");
   } catch (err) {
     console.error(err); meter(0); if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
