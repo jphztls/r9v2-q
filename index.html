@@ -11,20 +11,26 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-/* Grado Zero: due valori, un peso, una misura di testo, filetti da 1px. Cursori e interruttori come NTS-1 CONTROL. */
+/* Grado Zero v4: due valori, due caratteri (Nimbus Sans, Xanh Mono), un peso, una misura di testo, una riga, filetti da 1px. */
+@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
   --surface: #ffffff; --ink: #000000; --on-ink: #ffffff;
   --line: var(--ink); --surface-inverse: var(--ink); --ink-inverse: var(--on-ink);
-  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
-  --fs: 13px; --row: 22px; --pad: 6px;
+  --font-sans: "Nimbus Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "Xanh Mono", Menlo, Consolas, monospace;
+  --fs: 13px; --row: 22px; --pad: 6px; --bar-height: 30px; --dot: 10px; --space-1: 4px; --space-3: 14px; --space-4: 24px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
 }
 :root[data-theme="dark"] { --surface: #000000; --ink: #ffffff; --on-ink: #000000; color-scheme: dark; }
-* { box-sizing: border-box; min-width: 0; font-weight: 400; margin: 0; }
+@media (min-width: 1800px) and (pointer: fine) { :root { --fs: 14px; --row: 24px; } }
+* { box-sizing: border-box; min-width: 0; font-weight: 400; margin: 0; scrollbar-width: none; }
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--surface); color: var(--ink); }
 body { font: 400 var(--fs)/var(--row) var(--font-sans); -webkit-font-smoothing: antialiased; min-width: 1000px; }
 button, select, input, textarea { font: inherit; color: inherit; line-height: inherit; }
@@ -32,17 +38,39 @@ button, select, input, textarea { font: inherit; color: inherit; line-height: in
 @keyframes breath { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .breath { animation: none; } }
 
-.app { display: grid; grid-template-columns: minmax(0, 2fr) minmax(620px, 3fr); height: 100vh; }
-.a { padding-bottom: 44px !important; }
+/* tre fasce: barra in alto, pannelli affiancati, barra di stato */
+.shell { display: grid; grid-template-rows: var(--bar-height) minmax(0, 1fr) var(--bar-height); height: 100vh; }
+.gz-bar { display: flex; align-items: center; gap: var(--space-4); height: var(--bar-height); padding: 0 var(--space-3); white-space: nowrap; overflow: hidden; }
+.gz-bar__fill { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.gz-bar .name { text-transform: uppercase; }
+.gz-notice { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 80ms; }
+.gz-notice.is-on { opacity: 1; transition-duration: 120ms; }
+.gz-dot { display: inline-block; width: var(--dot); height: var(--dot); border: 1px solid var(--ink); border-radius: 50%; background: var(--ink); vertical-align: -1px; }
+.gz-dot--off { background: transparent; }
+.gz-bar .gz-dot { margin-right: var(--space-1); }
+.gz-theme { display: inline-flex; align-items: center; justify-content: center; width: var(--row); height: var(--row); margin-right: -6px; padding: 0; background: none; border: 0; cursor: pointer; }
+.gz-theme .gz-dot { margin: 0; }
+.gz-theme:active .gz-dot { background: transparent; }
+.gz-theme:focus { outline: none; }
+.gz-theme:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.bar-btn { padding: 0; border: 0; background: none; cursor: pointer; }
+.bar-btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.bar-btn[disabled] { cursor: default; }
+.num { font-variant-numeric: tabular-nums; }
 
-/* area A: testo */
-.a { position: relative; padding: 32px 40px; overflow: hidden; }
+.app { display: grid; grid-template-columns: minmax(0, 2fr) minmax(620px, 3fr); min-height: 0; padding: 0 var(--space-3); }
+.pane { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--line); }
+.pane + .pane { border-left: 0; }
+.pane__head { flex: none; display: flex; align-items: center; gap: var(--pad); height: calc(var(--row) + 1px); padding: 0 var(--pad); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-transform: uppercase; }
+.pane__head .count { margin-left: auto; text-transform: none; font-style: italic; font-variant-numeric: tabular-nums; }
+
+/* pannello testo: Xanh Mono, nessuna barra di scorrimento, il corpo si adatta all'area */
+.a { position: relative; flex: 1; min-height: 0; padding: var(--space-4); overflow: hidden; }
 #text { display: block; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 0; overflow: hidden;
-  background: transparent; font-family: var(--font-serif); font-size: 32px; line-height: 1.3; }
+  background: transparent; font-family: var(--font-mono); font-size: 32px; line-height: 1.3; }
 
-/* area B: tabella; ogni riga alta una riga di testo, le celle si dividono tutta la larghezza */
-.b { height: 100vh; padding: 14px 14px 14px 0; overflow: hidden; }
-.tbl { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--line); overflow: hidden; }
+/* pannello audio: ogni riga alta una riga di testo, le celle si dividono tutta la larghezza */
+.tbl { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
 .tbl > .tr:last-child { border-bottom: 0; height: var(--row); }
 .tr { display: grid; grid-template-columns: 104px repeat(var(--n, 1), minmax(0, 1fr)); height: calc(var(--row) + 1px); border-bottom: 1px solid var(--line); flex: none; }
 .tr > * { border-right: 1px solid var(--line); height: var(--row); }
@@ -54,7 +82,14 @@ button, select, input, textarea { font: inherit; color: inherit; line-height: in
 /* celle-pulsante */
 .btn { border: 0; border-right: 1px solid var(--line); background: var(--surface); padding: 0 var(--pad); text-align: left; cursor: pointer; border-radius: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn:hover:not([disabled]), .btn.on { background: var(--surface-inverse); color: var(--ink-inverse); }
-.btn[disabled] { cursor: default; }
+.btn[disabled] { cursor: default; visibility: hidden; }
+#gen { position: relative; isolation: isolate; visibility: visible; }
+#gen .lbl { color: #fff; mix-blend-mode: difference; }
+.vsel { position: relative; border-right: 1px solid var(--line); }
+.vsel::after { content: "▾"; position: absolute; right: var(--pad); top: 0; line-height: var(--row); pointer-events: none; }
+.vsel select { width: 100%; height: var(--row); border: 0; border-radius: 0; background: var(--surface); padding: 0 calc(var(--pad) + 14px) 0 var(--pad); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.vsel select:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
+.vsel select option, .vsel select optgroup { background: var(--surface); color: var(--ink); }
 .btn:focus-visible, select:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
 
 select.cell { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--surface); padding: 0 22px 0 var(--pad); -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis;
@@ -83,19 +118,15 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
 .fx-name { display: flex; align-items: center; gap: var(--pad); padding: 0 var(--pad); cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; }
 .fx-name[draggable="true"] { cursor: grab; }
 .fx-name:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
-.tr.drag { opacity: .3; }
+.tr.drag { outline: 1px dotted var(--ink); outline-offset: -3px; }
 .tr.drop-t { box-shadow: inset 0 2px 0 var(--ink); }
 .tr.drop-b { box-shadow: inset 0 -2px 0 var(--ink); }
 
 .text-box { position: relative; width: 100%; height: 100%; }
 .mirror { position: absolute; inset: 0; pointer-events: none; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; overflow: visible;
-  font-family: var(--font-serif); line-height: 1.3; }
+  font-family: var(--font-mono); line-height: 1.3; }
 .mirror .hl { outline: 1px solid var(--ink); outline-offset: 1px; }
 #text { white-space: pre-wrap; overflow-wrap: break-word; }
-.theme-dot { position: absolute; left: 16px; bottom: 16px; width: 12px; height: 12px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: transparent; cursor: pointer; }
-.theme-dot[data-t="dark"] { background: var(--ink); }
-.theme-dot[data-t="auto"] { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
-.theme-dot:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 .slots { grid-template-columns: 104px repeat(16, minmax(0, 1fr)); }
 .slots .btn { text-align: center; padding: 0; font-variant-numeric: tabular-nums; }
 .slots .btn.empty { font-style: italic; }
@@ -113,31 +144,44 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
 </style>
 </head>
 <body>
+<div class="shell">
+<header class="gz-bar">
+  <span class="name">Voce locale</span>
+  <span class="gz-notice" id="notice" role="status" aria-live="polite"></span>
+  <button type="button" class="gz-theme" id="theme" aria-label="Passa al tema scuro"><span class="gz-dot"></span></button>
+</header>
 <main class="app">
-  <section class="a" id="area-a">
-    <div class="text-box"><textarea id="text" spellcheck="false" aria-label="Testo da vocalizzare"></textarea><div class="mirror" id="mirror" aria-hidden="true"></div></div>
-    <button type="button" class="theme-dot" id="theme" aria-label="Tema"></button>
+  <section class="pane">
+    <div class="pane__head"><span>Testo</span><span class="count" id="count"></span></div>
+    <div class="a" id="area-a"><div class="text-box"><textarea id="text" spellcheck="false" aria-label="Testo da vocalizzare"></textarea><div class="mirror" id="mirror" aria-hidden="true"></div></div></div>
   </section>
-  <section class="b"><div class="tbl" id="grid">
-    <div class="tr" style="--n:1"><div class="td">Voce</div><select class="cell" id="voice" aria-label="Voce"></select></div>
+  <section class="pane">
+    <div class="pane__head"><span>Audio</span></div>
+    <div class="tbl" id="grid">
+    <div class="tr" style="--n:1"><div class="td">Voce</div><span class="vsel"><select id="voice" aria-label="Voce"></select></span></div>
     <div class="tr" id="mrow"></div>
     <div class="tr" style="grid-template-columns:1fr"><button type="button" class="btn" id="gen">Genera</button></div>
     <div class="tr wave-row"><div class="wave" id="wave"><canvas id="cv"></canvas><span class="t" id="time"></span></div></div>
     <div class="tr" style="grid-template-columns:1fr 1fr"><button type="button" class="btn" id="play" disabled>Play</button><button type="button" class="btn" id="loop" aria-pressed="false">Loop</button></div>
     <div class="tr slots" id="slots"></div>
-    <div class="tr" style="--n:2"><div class="td">Post</div><button type="button" class="btn" id="fx-reset">Ripristina</button><div class="td" id="env"></div></div>
+    <div class="tr" style="--n:1"><div class="td">Post</div><button type="button" class="btn" id="fx-reset">Ripristina</button></div>
     <div id="rack"></div>
-    <div class="tr" style="grid-template-columns:minmax(0,2fr) repeat(4, minmax(0,1fr)) minmax(0,2fr)">
-      <input class="cell-in" id="fname" type="text" spellcheck="false" aria-label="Nome del file" placeholder="nome del file">
+    <div class="tr" style="grid-template-columns:minmax(0,3fr) repeat(3, minmax(0,1fr))">
+      <input class="cell-in" id="fname" type="text" spellcheck="false" aria-label="Nome del file" placeholder="Nome del file">
       <button type="button" class="btn" id="wav" disabled>WAV</button>
       <button type="button" class="btn" id="mp3" disabled>MP3</button>
       <button type="button" class="btn" id="share" disabled>Condividi</button>
-      <button type="button" class="btn" id="offline">Offline</button>
-      <div class="td" id="status" role="status">Pronto</div>
     </div>
-  </div>
+    </div>
   </section>
 </main>
+<footer class="gz-bar">
+  <button type="button" class="bar-btn" id="offline" aria-label="Salva i modelli per l'uso offline"><span class="gz-dot gz-dot--off" id="offdot"></span><span id="offlbl">Offline</span></button>
+  <span class="num" id="env"></span>
+  <span class="gz-bar__fill" id="status">Pronto</span>
+  <span class="num">v6</span>
+</footer>
+</div>
 
 <script>
 {
@@ -340,9 +384,9 @@ const st = { ort: null, phonData: null, phonWasm: null, vocab: null, styles: {},
 let saveT = 0; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set("state", S), 300); };
 
 /* ---------- interfaccia ---------- */
-let noticeOn = false;
-function status(t, breath) { if (noticeOn && !breath) return; const s = $("status"); s.textContent = t; s.title = t; s.classList.toggle("breath", !!breath); }
-function notice(t) { noticeOn = false; if (t) { status(t); noticeOn = true; setTimeout(() => { noticeOn = false; }, 6000); } }
+function status(t, breath) { const s = $("status"); s.textContent = t; s.title = t; s.classList.toggle("breath", !!breath); }
+let noticeT = 0; // avviso breve al centro della barra in alto: minuscolo, senza punto, sparisce da solo
+function notice(t) { const n = $("notice"); clearTimeout(noticeT); n.classList.remove("is-on"); if (!t) return; n.textContent = t; n.classList.add("is-on"); noticeT = setTimeout(() => n.classList.remove("is-on"), 2500); }
 function meter() {}
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -383,7 +427,9 @@ let fitText = function () {
   t.style.fontSize = lo + "px";
 }
 const _fit = fitText; fitText = function () { _fit(); $("mirror").style.fontSize = $("text").style.fontSize; caretAt(st.caret, true); };
-$("text").addEventListener("input", () => { S.text = $("text").value; fitText(); save(); });
+function countWords() { const n = (S.text.match(/\S+/g) || []).length; $("count").textContent = n ? nf(n) + (n === 1 ? " parola" : " parole") : "vuoto"; }
+$("text").addEventListener("input", () => { S.text = $("text").value; fitText(); countWords(); save(); });
+countWords();
 addEventListener("resize", fitText);
 
 // elenco voci
@@ -466,7 +512,7 @@ function renderSlots() {
     b.title = sl ? (sl.name ? sl.name + " · " : "") + "clic: richiama · Maiusc+clic: sovrascrivi · Alt+clic: svuota" : "Salva qui lo stato attuale";
     b.addEventListener("click", (e) => {
       if (e.altKey) { SLOTS[i] = null; if (curSlot === i) curSlot = -1; }
-      else if (!sl || e.shiftKey) { SLOTS[i] = snap(); curSlot = i; status("Stato salvato nello slot " + (i + 1)); }
+      else if (!sl || e.shiftKey) { SLOTS[i] = snap(); curSlot = i; notice("stato " + String(i + 1).padStart(2, "0") + " salvato"); }
       else { loadSnap(sl); curSlot = i; }
       store.set("slots", SLOTS); store.set("slot", curSlot); renderSlots(); });
     r.append(b); });
@@ -481,15 +527,15 @@ const leaveSlot = () => { if (curSlot >= 0) { curSlot = -1; store.set("slot", -1
 $("rack").addEventListener("input", leaveSlot); $("rack").addEventListener("click", (e) => { if (e.target.closest(".fx-name")) leaveSlot(); });
 $("fx-reset").addEventListener("click", () => { loadSnap(presetSnap(PRESETS[0])); leaveSlot(); });
 
-// tema: pallino in basso a sinistra (vuoto chiaro, pieno scuro, metà automatico)
-const THEMES = { auto: "Tema automatico", light: "Tema chiaro", dark: "Tema scuro" };
+// tema: pallino in alto a destra, passa da chiaro a scuro; la prima volta segue il sistema
+const sysDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 function setTheme(t) { S.theme = t; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
-  $("theme").dataset.t = t; $("theme").title = THEMES[t];
+  const dark = t === "dark" || (t === "auto" && sysDark()); $("theme").setAttribute("aria-label", dark ? "Passa al tema chiaro" : "Passa al tema scuro");
   const L = $("tc-light"), D = $("tc-dark"); // colore della barra della finestra (PWA)
   if (t === "auto") { L.content = "#ffffff"; L.media = "(prefers-color-scheme: light)"; D.content = "#000000"; D.media = "(prefers-color-scheme: dark)"; }
   else { const c = t === "dark" ? "#000000" : "#ffffff"; L.content = D.content = c; L.media = D.media = "all"; }
   drawWave(); }
-$("theme").addEventListener("click", () => { setTheme(S.theme === "auto" ? "light" : S.theme === "light" ? "dark" : "auto"); save(); });
+$("theme").addEventListener("click", () => { const dark = S.theme === "dark" || (S.theme === "auto" && sysDark()); setTheme(dark ? "light" : "dark"); save(); });
 setTheme(S.theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawWave());
 
@@ -892,7 +938,7 @@ async function synth(v, ph) {
 async function generate() {
   if (st.busy) return;
   const text = $("text").value;
-  if (!text.trim()) { notice("La casella del testo è vuota."); return; }
+  if (!text.trim()) { notice("testo vuoto"); return; }
   notice(""); await ensureCtx(); stopAll(); st.busy = true; $("gen").disabled = true; uiPlay();
   const my = ++st.runId, v = voiceById(S.voice), lang = v.eng === "kokoro" ? ESPEAK[v.lang] : v.esp, rate = v.eng === "kokoro" ? KOKORO.rate : v.rate;
   const pause = v.eng === "kokoro" ? S.kp.pause : S.pp.pause;
@@ -922,21 +968,21 @@ async function generate() {
       st.live = null; drawWave(0);
     } else status("Fermato");
   } catch (err) {
-    console.error(err); meter(0); if (err.message === "threads") { notice("Il calcolo multi-thread non è partito: ricarico la pagina in modalità a un thread."); setTimeout(() => location.reload(), 1500); }
-    else notice(/fetch/.test(err.message) ? "Un file del modello non si è scaricato. Serve la connessione la prima volta (o il pulsante Offline)." :
-      /memory|allocation/i.test(String(err)) ? "Memoria esaurita. Ricarica la pagina." : "Sintesi non riuscita: " + String(err.message || err).slice(0, 140));
+    console.error(err); meter(0); if (err.message === "threads") { notice("ricarico la pagina con un thread solo"); setTimeout(() => location.reload(), 1500); }
+    else status("Errore — " + (/fetch/.test(err.message) ? "un file del modello non si è scaricato. Serve la connessione la prima volta, o Offline in basso" :
+      /memory|allocation/i.test(String(err)) ? "memoria esaurita. Ricarica la pagina" : "sintesi non riuscita: " + String(err.message || err).slice(0, 140)));
   }
   st.live = null; genProgress(-1); st.busy = false; $("gen").disabled = false; uiPlay(); drawWave();
 }
 function genProgress(f, label) { const g = $("gen");
-  if (f < 0) { g.style.background = ""; g.style.color = ""; g.textContent = "Genera"; return; }
-  g.textContent = label; g.style.background = `linear-gradient(90deg, var(--ink) ${f * 100}%, var(--surface) ${f * 100}%)`; g.style.color = "var(--ink)"; g.style.mixBlendMode = ""; }
+  if (f < 0) { g.style.background = ""; g.textContent = "Genera"; return; }
+  g.innerHTML = '<span class="lbl"></span>'; g.firstChild.textContent = label; g.style.background = `linear-gradient(90deg, var(--ink) ${f * 100}%, var(--surface) ${f * 100}%)`; }
 $("gen").addEventListener("click", generate);
 
 // scorciatoie: spazio = play / pausa (fuori dal testo; Esc esce dal testo)
 addEventListener("keyup", (e) => { if (e.code === "Space" && (e.target.tagName || "").toLowerCase() === "button") e.preventDefault(); }, true);
 $("text").addEventListener("keydown", (e) => { if (e.key === "Escape") $("text").blur(); });
-document.querySelector(".b").addEventListener("mousedown", (e) => { if (document.activeElement === $("text") && !e.target.closest("input,select")) $("text").blur(); });
+$("grid").addEventListener("mousedown", (e) => { if (document.activeElement === $("text") && !e.target.closest("input,select")) $("text").blur(); });
 addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); generate(); return; }
   const tag = (e.target.tagName || "").toLowerCase(); if (tag === "textarea" || tag === "select" || (tag === "input" && e.target.type !== "range" && e.target.type !== "checkbox")) return;
@@ -984,7 +1030,7 @@ async function exportAudio(kind) {
     if (kind === "share" && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: name }); status("Condiviso: " + name); } catch (e) { status(e.name === "AbortError" ? "Condivisione annullata" : "Condivisione non riuscita"); }
     } else { download(blob, name); status((kind === "share" ? "Condivisione non disponibile, salvato: " : "Salvato: ") + name); }
-  } catch (err) { console.error(err); notice("Esportazione non riuscita: " + String(err.message || err).slice(0, 120)); }
+  } catch (err) { console.error(err); status("Errore — esportazione non riuscita: " + String(err.message || err).slice(0, 120)); }
   uiPlay();
 }
 $("wav").addEventListener("click", () => exportAudio("wav"));
@@ -995,14 +1041,15 @@ $("share").addEventListener("click", () => exportAudio("share"));
 const DATA_CACHE = "voce-data-v1";
 async function checkCache() {
   if (!("caches" in window)) { $("offline").hidden = true; return 0; }
+  const lbl = $("offlbl"), dot = $("offdot");
   try { const c = await caches.open(DATA_CACHE); let have = 0, tot = 0;
     for (const [f, s] of ALL_FILES) { tot += s; if (await c.match(BASE + f)) have += s; }
-    const f = have / tot; $("offline").textContent = f >= 0.999 ? "Offline ✓" : f > 0 ? "Offline " + Math.round(f * 100) + "%" : "Offline";
-    $("offline").classList.toggle("on", f >= 0.999); return f;
+    const f = have / tot; lbl.textContent = f >= 0.999 || f === 0 ? "Offline" : "Offline " + Math.round(f * 100) + "%";
+    dot.classList.toggle("gz-dot--off", f < 0.999); $("offline").setAttribute("aria-label", f >= 0.999 ? "Modelli salvati per l'uso offline" : "Salva i modelli per l'uso offline"); return f;
   } catch (e) { return 0; }
 }
 $("offline").addEventListener("click", async () => {
-  if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { notice("Il salvataggio offline è disponibile dalla pagina pubblicata (serve il service worker)."); return; }
+  if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { notice("offline disponibile solo dalla pagina pubblicata"); return; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const c = await caches.open(DATA_CACHE), tot = ALL_FILES.reduce((s, [, n]) => s + n, 0); let done = 0;
   $("offline").disabled = true;
@@ -1013,7 +1060,7 @@ $("offline").addEventListener("click", async () => {
       done += s;
     }
     meter(0); status("Tutti i modelli sono salvati: l'app funziona anche senza rete");
-  } catch (err) { meter(0); status("Errore"); notice("Salvataggio offline interrotto. Riprova con la connessione attiva."); }
+  } catch (err) { meter(0); status("Errore — salvataggio offline interrotto. Riprova con la connessione attiva"); }
   $("offline").disabled = false; checkCache();
 });
 
@@ -1026,7 +1073,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     if (!sessionStorage.getItem("voce.reload")) { sessionStorage.setItem("voce.reload", "1"); navigator.serviceWorker.addEventListener("controllerchange", () => location.reload());
       if (navigator.serviceWorker.controller && !self.crossOriginIsolated) location.reload(); } } });
 }
-$("env").textContent = "CPU · " + (THREADS > 1 ? THREADS + " thread" : "1 thread") + (navigator.hardwareConcurrency ? " su " + navigator.hardwareConcurrency + " core" : "");
+$("env").textContent = "CPU " + (THREADS > 1 ? THREADS + " thread" : "1 thread") + (navigator.hardwareConcurrency ? " su " + navigator.hardwareConcurrency + " core" : "");
 uiPlay(); drawWave(); checkCache();
 }
 </script>
