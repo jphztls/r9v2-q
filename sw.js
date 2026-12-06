@@ -1,5 +1,5 @@
 // Voce locale: interfaccia rete-prima, modelli dalla cache (immutabili). Aggiunge COOP/COEP per i thread multipli.
-const APP = "voce-app-v6";
+const APP = "voce-app-v7";
 const DATA = "voce-data-v1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/NimbusSans-Regular.woff2", "fonts/NimbusSans-Italic.woff2", "fonts/XanhMono-Regular.woff2", "fonts/XanhMono-Italic.woff2"];
 
