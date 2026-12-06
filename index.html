@@ -11,10 +11,10 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-/* Nimbus Sans ha l'ascendente pari all'altezza delle maiuscole: gli override centrano il testo nella riga come Helvetica. */
+/* Nimbus Sans: metriche riscritte nei file woff2 (ascendente 985, discendente 177) così il testo è centrato nella riga in ogni browser, Safari compreso. */
 /* Grado Zero v4: due valori, due caratteri (Nimbus Sans, Xanh Mono), un peso, una misura di testo, una riga, filetti da 1px. */
-@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Regular.woff2") format("woff2"); ascent-override: 95%; descent-override: 22%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Italic.woff2") format("woff2"); ascent-override: 95%; descent-override: 22%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Regular.woff2?v=2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Nimbus Sans"; src: url("fonts/NimbusSans-Italic.woff2?v=2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Xanh Mono"; src: url("fonts/XanhMono-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
@@ -196,7 +196,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
   <button type="button" class="bar-btn" id="offline" aria-label="Salva i modelli per l'uso offline"><span class="gz-dot gz-dot--off" id="offdot"></span><span id="offlbl">Offline</span></button>
   <span class="num" id="env"></span>
   <span class="gz-bar__fill" id="status">Pronto</span>
-  <span class="num">v10</span>
+  <span class="num">v11</span>
 </footer>
 </div>
 

@@ -1,7 +1,7 @@
 // Voce locale: interfaccia rete-prima, modelli dalla cache (immutabili). Aggiunge COOP/COEP per i thread multipli.
-const APP = "voce-app-v10";
+const APP = "voce-app-v11";
 const DATA = "voce-data-v1";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/NimbusSans-Regular.woff2", "fonts/NimbusSans-Italic.woff2", "fonts/XanhMono-Regular.woff2", "fonts/XanhMono-Italic.woff2"];
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fonts/NimbusSans-Regular.woff2?v=2", "fonts/NimbusSans-Italic.woff2?v=2", "fonts/XanhMono-Regular.woff2", "fonts/XanhMono-Italic.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
