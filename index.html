@@ -58,12 +58,15 @@ button, select, input, textarea { font: inherit; color: inherit; line-height: in
 .bar-btn[disabled] { cursor: default; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* sottosezioni separate da uno spazio, ognuna chiusa dal filetto sui quattro lati */
-.app { display: grid; grid-template-columns: minmax(0, 2fr) minmax(620px, 3fr); gap: var(--gap); min-height: 0; padding: 0 var(--space-3); --gap: 10px; }
+/* margine solo verso il bordo della finestra; i due pannelli condividono un filetto.
+   Dentro il pannello di destra gli argomenti sono separati da uno spazio, senza filetti doppi. */
+.app { display: grid; grid-template-columns: minmax(0, 2fr) minmax(620px, 3fr); min-height: 0; padding: 0 var(--space-3); }
 .pane { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--line); flex: none; }
-.col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+.col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-left: 0; }
+.col > .pane { border: 0; }
+.col > .pane + .pane { margin-top: 10px; }
 .col > .pane.grow { flex: 1; }
-.pane > .tr:last-child { border-bottom: 0; height: var(--row); }
+.col > .pane:last-child > .tr:last-child { border-bottom: 0; height: var(--row); }
 .head-btn { margin-left: auto; height: var(--row); margin-right: calc(-1 * var(--pad)); padding: 0 var(--pad); border: 0; border-left: 1px solid var(--line); background: none; text-transform: none; cursor: pointer; }
 .head-btn:hover { background: var(--surface-inverse); color: var(--ink-inverse); }
 .head-btn:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
@@ -77,7 +80,6 @@ button, select, input, textarea { font: inherit; color: inherit; line-height: in
 
 /* pannello audio: ogni riga alta una riga di testo, le celle si dividono tutta la larghezza */
 .grow { flex: 1; }
-#rack > .tr:last-child { border-bottom: 0; height: var(--row); }
 .tr { display: grid; grid-template-columns: 104px repeat(var(--n, 1), minmax(0, 1fr)); height: calc(var(--row) + 1px); border-bottom: 1px solid var(--line); flex: none; }
 .tr > * { border-right: 1px solid var(--line); height: var(--row); }
 .tr > *:last-child { border-right: 0; }
@@ -193,7 +195,7 @@ select.cell option, select.cell optgroup { background: var(--surface); color: va
   <button type="button" class="bar-btn" id="offline" aria-label="Salva i modelli per l'uso offline"><span class="gz-dot gz-dot--off" id="offdot"></span><span id="offlbl">Offline</span></button>
   <span class="num" id="env"></span>
   <span class="gz-bar__fill" id="status">Pronto</span>
-  <span class="num">v7</span>
+  <span class="num">v8</span>
 </footer>
 </div>
 
